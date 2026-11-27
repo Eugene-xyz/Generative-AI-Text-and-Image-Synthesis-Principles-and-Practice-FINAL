@@ -2,6 +2,10 @@
 
 從空白球場開始，拖曳兩隊球員與排球，畫出跑位與球路，再透過單一戰術圖解與排球教學聊天室理解配合。
 
+[開啟 VolleyBoard 線上展示](https://eugene-xyz.github.io/Generative-AI-Text-and-Image-Synthesis-Principles-and-Practice-FINAL/)
+
+線上版提供球場、戰術動畫與教材聊天室。即時 Gemini 回覆需使用本機 .env，或另外部署有私密金鑰設定的後端；GitHub Pages 不會讀取你的本機金鑰。
+
 ![主網頁](docs/screenshots/01-home.png)
 
 ## 快速開始（Windows）
@@ -82,7 +86,7 @@ VolleyBoard/
 │  ├─ 專案報告.md
 │  ├─ 教材來源與圖解設計.md
 │  └─ 測試紀錄.md
-├─ .github/workflows/       自動測試與手動 GitHub Pages 發布
+├─ .github/workflows/       自動測試與 GitHub Pages 發布
 ├─ .env.example             不含金鑰的設定範本
 ├─ render.yaml              Node.js 雲端部署範本
 └─ LICENSE
@@ -122,6 +126,8 @@ node tests/animation-browser.mjs
 需要完整戰術圖片時，執行 node scripts/export-diagrams.mjs，會輸出 20 張 SVG 至 test-results/tactic-diagrams/。瀏覽器測試的新截圖也集中在 test-results/；此資料夾已排除於 GitHub 提交清單。dist/ 是執行打包才會產生的網站副本，本機啟動不需要預先保留。
 
 ## 放上 GitHub
+
+目前的[專案儲存庫](https://github.com/Eugene-xyz/Generative-AI-Text-and-Image-Synthesis-Principles-and-Practice-FINAL)已啟用 GitHub Pages。將網頁、打包設定或 Pages 流程更新推送至 main 後，會自動檢查並發布；也可以在 Actions 手動執行「Publish static lesson site」。
 
 將這個 VolleyBoard 資料夾作為儲存庫根目錄即可，不必上傳外層資料夾。可使用 GitHub Desktop 或 Git 指令，詳見 [使用與部署說明](docs/使用與部署說明.md)。
 
