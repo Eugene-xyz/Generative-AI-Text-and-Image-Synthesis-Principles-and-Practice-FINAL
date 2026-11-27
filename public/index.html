@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#008e95"><meta name="description" content="VolleyBoard 排球站位與戰術教學：拖曳球員、畫球路、學習攻擊與防守，和 AI 排球教練對話。">
+<title>VolleyBoard｜排球站位與戰術教學</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script src="./config.js"></script><script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="site-header">
+ <a class="brand" href="./" aria-label="VolleyBoard 首頁"><span class="brand-mark" data-icon="ball"></span><span>Volley<span class="brand-accent">Board</span><small>排球站位與戰術教學</small></span></a>
+ <div class="header-actions"><span id="save-status" class="save-state" aria-live="polite">在這裡，讓戰術變清楚。</span><button class="btn subtle" id="help-open"><span data-icon="help"></span>使用指南</button><button class="btn primary" id="export-image"><span data-icon="download"></span>匯出球場</button></div>
+</header>
+<main class="workspace">
+ <aside class="left-column" aria-label="球員與繪圖工具">
+  <section class="panel players-panel"><div class="panel-heading"><h2>球員待放區</h2><span class="eyebrow">DRAG & PLAY</span></div><div id="team-trays"></div><p class="helper">拖入球場，自訂輪轉站位。每隊最多 6 人；L 可拖到同隊球員上替換。</p></section>
+  <section class="panel ball-panel"><div><h2>排球</h2><p class="small muted">拖曳或點選後放入球場</p></div><button id="ball-tray" class="ball-tray" data-tray="ball" aria-label="選取排球"><svg viewBox="-18 -18 36 36" width="42" height="42" aria-hidden="true"></svg></button></section>
+  <section class="panel tools-panel"><div class="panel-heading"><h2>繪圖工具</h2><span id="active-tool-name" class="small muted">移動</span></div><div class="tool-grid" id="tool-grid"></div>
+   <div class="tool-settings"><span>顏色</span><div id="color-options" class="swatches"></div></div>
+   <div class="tool-settings"><span>線寬</span><div id="width-options" class="width-options"></div></div>
+   <div class="history-row"><button class="btn subtle" id="redo"><span data-icon="redo"></span>重做</button><button class="btn subtle" id="return-player" disabled>移回待放區</button></div>
+   <button class="btn full reset-btn" id="reset-board"><span data-icon="reset"></span>重設球場</button>
+  </section>
+  <section class="file-actions" aria-label="戰術存檔"><button class="btn" id="save-file"><span data-icon="save"></span>儲存戰術</button><button class="btn" id="load-file"><span data-icon="upload"></span>載入戰術</button><input id="file-input" type="file" accept=".json,application/json" hidden></section>
+ </aside>
+ <section class="panel court-panel" aria-labelledby="court-heading">
+  <div class="panel-heading court-heading"><div><span class="eyebrow">YOUR TACTICAL SPACE</span><h1 id="court-heading">我的戰術板</h1></div><span id="board-badge" class="badge neutral">空白球場</span></div>
+  <div class="court-toolbar"><label class="sr-only" for="practice-team">練習隊伍</label><select id="practice-team"><option value="blue">藍隊</option><option value="red">紅隊</option></select><button id="formation" class="btn subtle">載入六人範例</button><button id="rotate" class="btn subtle"><span data-icon="rotate"></span>輪轉練習</button></div>
+  <div id="court-wrap" class="court-wrap"><svg id="court" viewBox="0 0 400 760" tabindex="0" aria-label="排球場；可拖曳球員或使用畫筆"></svg></div>
+  <div class="court-caption"><span class="hint-dot"></span><p id="court-hint" aria-live="polite">從左側拖入球員與排球，開始你的第一個戰術。</p></div>
+  <p id="zone-note" class="zone-note" hidden>責任區域為入門範例，請依對方攻擊位置與球隊分工調整。</p>
+ </section>
+ <aside class="right-column" aria-label="戰術與教學">
+  <div id="teaching-menu">
+   <section class="panel defense-panel"><div class="panel-heading"><h2>防守區域</h2><label class="switch-label"><input id="zone-toggle" type="checkbox"><span class="switch-track"></span><span>顯示區域</span></label></div><div id="defense-menu" class="button-grid two"></div><p class="small muted">選擇情境，和教練一起理解防守分工。</p></section>
+   <section class="panel tactics-panel"><div class="panel-heading"><h2>攻擊戰術與技術</h2><span class="badge">20 種圖解</span></div><div id="tactics-menu"></div><p class="small muted category-note">名稱與配合方式可依球隊調整。</p></section>
+   <section class="panel positions-panel"><div class="panel-heading"><h2>位置解說</h2><span class="eyebrow">KNOW YOUR ROLE</span></div><div id="role-menu"></div><p class="small muted">了解自己的角色，也讀懂隊友的任務。</p></section>
+   <button id="open-general-chat" class="coach-entry"><span class="coach-avatar" data-icon="chat"></span><span><strong>有想問的排球問題？</strong><small>開啟教學聊天室</small></span><span class="coach-spark">✦</span></button>
+  </div>
+  <section id="chat-panel" class="panel chat-panel" hidden aria-label="AI 排球教練">
+   <div class="chat-heading"><span class="coach-avatar" data-icon="chat"></span><div><h2>AI 排球教練</h2><span id="chat-status" class="small muted">確認連線中…</span></div><button class="icon-btn" id="close-chat" aria-label="關閉聊天室"><span data-icon="close"></span></button></div>
+   <div class="chat-tabs"><button data-chat-kind="defense" class="active">防守教學</button><button data-chat-kind="position">位置解說</button></div>
+   <label class="sr-only" for="chat-topic">教學主題</label><select id="chat-topic"></select>
+   <div class="chat-options"><label><input type="checkbox" id="offline-chat">使用教材模式</label><button id="clear-chat" class="text-btn">清除對話</button></div>
+   <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="對話紀錄"></div>
+   <div id="chat-sources" class="chat-sources"></div>
+   <div id="chat-suggestions" class="chat-suggestions"></div>
+   <form id="chat-form"><label for="chat-input" class="sr-only">輸入排球問題</label><textarea id="chat-input" rows="2" maxlength="1500" placeholder="描述你的站位或遇到的情境…"></textarea><button id="chat-send" type="submit" class="btn primary" aria-label="送出問題"><span data-icon="send"></span></button></form>
+   <p class="chat-disclaimer">依你的文字描述提供教學；場上配置需由你補充說明。</p>
+  </section>
+ </aside>
+</main>
+<footer class="site-footer"><span>VolleyBoard <span class="footer-dot">·</span> 把每一次站位，變成理解。</span><button class="text-btn" id="sources-open">教材來源與使用說明</button></footer>
+<dialog id="tactic-dialog" aria-labelledby="tactic-title">
+ <div class="modal-heading"><div><span class="eyebrow" id="tactic-category"></span><h2 id="tactic-title"></h2><p id="tactic-subtitle"></p></div><button class="icon-btn" data-close="tactic-dialog" aria-label="關閉戰術教學"><span data-icon="close"></span></button></div>
+ <div class="tactic-content"><div class="diagram-column">
+  <p class="diagram-focus" id="tactic-focus"></p>
+  <div class="animation-toolbar" aria-label="動畫播放控制">
+   <div class="playback-buttons"><button type="button" class="btn primary" id="tactic-play">播放</button><button type="button" class="btn" id="tactic-pause" disabled>暫停</button><button type="button" class="btn" id="tactic-replay">重播</button></div>
+   <label class="playback-speed" for="tactic-speed">速度 <select id="tactic-speed"><option value="0.5">0.5× 慢速</option><option value="1" selected>1× 示範</option><option value="1.5">1.5×</option></select></label>
+   <button type="button" class="btn subtle" id="tactic-overview" aria-pressed="false">靜態總覽</button>
+  </div>
+  <div class="playback-progress"><label for="tactic-progress">動畫進度</label><input id="tactic-progress" type="range" min="0" max="1000" step="1" value="0" aria-describedby="tactic-phase"><output id="tactic-percent" for="tactic-progress">0%</output></div>
+  <div class="playback-message"><span id="tactic-playback-status" class="badge neutral" role="status">按播放開始</span><p id="tactic-phase" aria-live="polite" aria-atomic="true"></p></div>
+  <div id="tactic-picture"></div><ol class="tactic-sequence" id="tactic-sequence" aria-label="動作順序"></ol><div class="diagram-caption"><span id="diagram-kind" class="badge"></span><span id="tactic-caption">放慢的教學示意，非比賽實際秒數。</span></div>
+ </div><aside class="tactic-detail"><h3 id="tactic-detail-title">教學要點</h3><div id="tactic-points"></div><p id="tactic-note" class="tactic-note"></p><div id="tactic-sources" class="source-links"></div></aside></div>
+ <div class="modal-bottom"><div class="tactic-nav"><button id="tactic-prev" class="btn">上一種</button><label for="tactic-select" class="sr-only">選擇戰術</label><select id="tactic-select"></select><button id="tactic-next" class="btn">下一種</button></div><button class="btn primary" data-close="tactic-dialog">返回戰術板</button></div>
+</dialog>
+<dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title"><div class="modal-heading"><h2 id="info-title">使用指南</h2><button class="icon-btn" data-close="info-dialog" aria-label="關閉說明"><span data-icon="close"></span></button></div><div id="info-content"></div></dialog>
+<dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">重新開始？</h2><p id="confirm-description"></p><div class="confirm-actions"><button id="confirm-cancel" class="btn">保留目前內容</button><button id="confirm-yes" class="btn primary">確定</button></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript>請開啟瀏覽器的 JavaScript，才能操作 VolleyBoard 戰術板。</noscript>
+</body></html>
+

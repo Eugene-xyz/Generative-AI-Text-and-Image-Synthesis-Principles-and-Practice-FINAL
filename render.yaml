@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: volleyboard
+    runtime: node
+    buildCommand: node --check server/index.mjs
+    startCommand: node server/index.mjs
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+
