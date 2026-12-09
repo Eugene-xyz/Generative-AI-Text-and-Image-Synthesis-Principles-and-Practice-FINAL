@@ -10,10 +10,10 @@ export function placePlayer(state,id,point){
  const next=copy(state);
  if(point===null){next.positions[id]=null;return next;}
  const pos={x:clamp(point.x),y:clamp(point.y)};
- if(!next.positions[id]&&teamCount(next,p.team)>=6){
+ if(!next.positions[id]){
   const target=PLAYERS.find(q=>q.id!==id&&q.team===p.team&&next.positions[q.id]&&(p.libero||q.libero)&&Math.hypot((next.positions[q.id].x-pos.x)*400,(next.positions[q.id].y-pos.y)*760)<35);
-  if(!target)throw Error('每隊場上最多 6 人。先移回一位球員，或將 L 拖到要替換的同隊球員上。');
-  next.positions[target.id]=null;
+  if(target)next.positions[target.id]=null;
+  else if(teamCount(next,p.team)>=6)throw Error('每隊場上最多 6 人。先移回一位球員，或將 L 拖到要替換的同隊球員上。');
  }
  next.positions[id]=pos;return next;
 }
@@ -37,7 +37,7 @@ export function rotateTeam(state,team){
  const next=copy(state);members.forEach((p,i)=>next.positions[p.id]={...targets[(best[i]+5)%6]});return next;
 }
 export function validateBoard(input){
- if(!input||input.version!==1||!input.positions||!Array.isArray(input.marks))throw Error('不是支援的 VolleyBoard 戰術檔。');
+ if(!input||input.version!==1||!input.positions||typeof input.positions!=='object'||Array.isArray(input.positions)||!Array.isArray(input.marks))throw Error('不是支援的 VolleyBoard 戰術檔。');
  const clean=freshBoard();
  const point=(p,min=.035,max=.965)=>{if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1)throw Error('座標格式不正確。');return{x:clamp(p.x,min,max),y:clamp(p.y,min,max)};};
  PLAYERS.forEach(p=>{if(input.positions[p.id]!=null)clean.positions[p.id]=point(input.positions[p.id]);});
@@ -45,7 +45,7 @@ export function validateBoard(input){
  if(input.ball!=null)clean.ball=point(input.ball);
  if(input.marks.length>200)throw Error('路徑數量過多。');
  clean.marks=input.marks.map((m,i)=>{
-  if(!['pen','arrow'].includes(m.kind)||!COLORS.includes(m.color)||![2,4,7].includes(m.width)||!Array.isArray(m.points)||m.points.length<2||m.points.length>1500)throw Error('路徑格式不正確。');
+  if(!m||typeof m!=='object'||Array.isArray(m)||!['pen','arrow'].includes(m.kind)||!COLORS.includes(m.color)||![2,4,7].includes(m.width)||!Array.isArray(m.points)||m.points.length<2||m.points.length>1500)throw Error('路徑格式不正確。');
   return{id:'import-'+i,kind:m.kind,color:m.color,width:m.width,points:m.points.map(p=>point(p,0,1))};
  });return clean;
 }

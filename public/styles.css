@@ -60,5 +60,40 @@ dialog{border:1px solid var(--line);border-radius:23px;padding:26px;background:w
 .playback-message .badge{font-size:.8rem;flex-shrink:0}
 .tactic-sequence li.current{border-color:var(--teal);background:#eef8f6;box-shadow:inset 0 3px 0 var(--teal)}
 .tactic-svg .tactic-actor{pointer-events:none}
+/* Court analysis is independent of the lesson chat and never moves players. */
+.analysis-entry{margin-bottom:14px;background:linear-gradient(135deg,#edf8f5,#fff);border-color:#beded8}
+.analysis-entry h2{margin:5px 0 8px}.analysis-entry p{color:#536e75;font-size:.875rem;margin-bottom:14px;line-height:1.7}
+.analysis-panel{font-size:.9rem;line-height:1.7}.analysis-panel .panel-heading{margin-bottom:10px}.analysis-lead{color:#536e75;margin-bottom:12px}
+.analysis-connection{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.8rem;padding:10px;border-radius:9px;background:var(--teal-soft);color:var(--teal-dark)}
+.analysis-connection .text-btn{font-size:.78rem;flex-shrink:0}
+.analysis-help{font-size:.8rem;color:#59727c;margin:12px 0 18px}.analysis-help summary,.analysis-snapshot summary{cursor:pointer;color:var(--teal-dark);font-weight:600}.analysis-help p{margin-top:9px;overflow-wrap:anywhere}
+.analysis-fields{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:13px}
+.analysis-options>summary{cursor:pointer;font-size:.875rem;font-weight:600;color:var(--teal-dark);padding:8px 0}.analysis-options[open]>.analysis-fields{margin-top:8px}
+.analysis-fields>label,.analysis-fields-row>label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;font-weight:600;min-width:0}
+.analysis-fields-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.analysis-panel select{width:100%;min-width:0;font-size:.8rem;padding:8px 23px 8px 8px;background-position:right 5px center}
+.analysis-panel textarea{display:block;width:100%;resize:vertical;min-height:65px;max-height:240px;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:.875rem;line-height:1.65;color:var(--ink);background:#fff}
+.analysis-panel textarea::placeholder{color:#819399}.analysis-panel textarea:disabled{background:#f4f7f8}
+.analysis-receiver-field{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;min-width:0}
+.analysis-receiver-field legend{padding:0 5px;font-size:.82rem;font-weight:600}.analysis-receiver-field p{font-size:.76rem;margin-top:8px}
+.analysis-receivers{display:flex;flex-wrap:wrap;gap:7px}.analysis-receivers label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#f8fbfb;border-radius:7px;padding:5px 8px;font-size:.82rem;cursor:pointer}.analysis-receivers input{accent-color:var(--teal);width:16px;height:16px;margin:0}
+.analysis-receivers label:has(input:checked){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-dark)}
+.analysis-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}.analysis-actions #analysis-start{flex:1}
+.analysis-error,.analysis-stale{border-radius:9px;padding:12px;font-size:.84rem;line-height:1.7;overflow-wrap:anywhere;margin-top:13px}
+.analysis-error{background:#fff1ef;border:1px solid #ecc9c4;color:#8e3d32}.analysis-stale{background:#fff7e5;border:1px solid #ead6a2;color:#775b1a}
+.analysis-snapshot{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fafcfb;font-size:.8rem}
+.analysis-preview-grid{display:grid;grid-template-columns:minmax(100px,.8fr) 1fr;gap:12px;margin:12px 0;align-items:center}.analysis-preview-grid svg{width:100%;max-height:280px}.analysis-preview-grid ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:.76rem}.analysis-preview-grid strong{display:block}.analysis-preview-grid .badge{font-size:.64rem;padding:0 4px}
+#analysis-snapshot-context{white-space:pre-wrap;overflow-wrap:anywhere}#analysis-warnings{padding-left:18px;color:#805d25;margin:10px 0}.analysis-snapshot .small{font-size:.75rem}
+.analysis-messages{margin-top:16px;max-height:660px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-wrap:anywhere}
+.analysis-user{white-space:pre-wrap;background:#e8f3f5;border-radius:12px 12px 3px 12px;padding:12px;margin:14px 0 10px 18px;font-size:.875rem}
+.analysis-result{border:1px solid var(--line);border-radius:12px;padding:14px;background:white;margin-bottom:16px}.analysis-summary{margin:12px 0;font-weight:600}.analysis-result section{border-top:1px solid #edf1f2;padding-top:12px;margin-top:12px}.analysis-result h3{color:var(--teal-dark);font-size:.9rem}.analysis-result ol{padding-left:21px;margin:8px 0 0}.analysis-result li{margin-bottom:8px;white-space:pre-wrap}.analysis-result section p{font-size:.82rem;color:var(--muted);margin-top:6px}
+.analysis-pending{color:var(--teal-dark);font-size:.85rem;padding:12px;background:#eef8f6;border-radius:9px}
+.analysis-sources{display:flex;flex-wrap:wrap;gap:7px;font-size:.74rem;margin:10px 0}.analysis-sources>span{flex-basis:100%;color:var(--muted)}
+.analysis-follow-form{display:grid;gap:8px;margin-top:12px}.analysis-follow-form label{font-weight:600;font-size:.85rem}.analysis-follow-form button{justify-self:end}
+.analysis-session-actions{display:flex;justify-content:space-between;gap:12px;margin:16px 0 10px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:380px){.team-card{min-width:0}.team-tokens{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.team-tokens .token{width:min(37px,100%);height:auto;aspect-ratio:1}.team-header{gap:3px}.team-count{font-size:.65rem;padding:1px 4px}.libero-row .token{flex-shrink:0}.libero-row span{font-size:.7rem}}
+@media(min-width:1001px){.analysis-panel{max-height:calc(100vh - 132px);overflow-y:auto;scrollbar-gutter:stable}.analysis-messages{max-height:none;overflow:visible}}
+@media(max-width:1000px){.analysis-panel{max-width:760px;margin:0 auto}.analysis-entry{margin-bottom:14px}.analysis-preview-grid{grid-template-columns:160px 1fr}.analysis-messages{max-height:600px}}
+@media(max-width:420px){.analysis-fields-row{grid-template-columns:1fr}.analysis-connection{align-items:flex-start;flex-direction:column;gap:4px}.analysis-preview-grid{grid-template-columns:110px 1fr}.analysis-panel{padding:14px}}
 @media(min-width:1001px){.tactic-svg{height:min(40vh,460px)}}
 @media(max-width:680px){.animation-toolbar{gap:8px;padding:10px}.animation-toolbar .btn{padding:7px 12px}.playback-speed{margin-left:0}.playback-progress{padding:2px 10px 4px;gap:8px}.playback-message{padding:8px 10px;align-items:flex-start;min-height:68px}.playback-message p{font-size:.9rem}.tactic-sequence li.current{box-shadow:inset 3px 0 0 var(--teal)}}

@@ -3,10 +3,12 @@ import {icon,esc,volleyball,courtBase,drawBoard,boardPng} from './modules/graphi
 import {TACTICS,CATEGORIES,ROLE_INFO,DEFENSE_TOPICS,SOURCES,NAMING_NOTE} from './data/content.js';
 import {Coach} from './modules/coach.js';
 import {TacticPlayer} from './modules/tactic-player.js';
+import {CourtAnalysis} from './modules/court-analysis.js';
 const $=id=>document.getElementById(id),storageKey='volleyboard.board.v1';
 const tacticPlayer=new TacticPlayer();
 let initial=freshBoard();try{const saved=localStorage.getItem(storageKey);if(saved)initial=validateBoard(JSON.parse(saved));}catch{}
 const history=new History(initial);
+let courtAnalysis=null;
 let selected=null,pending=null,tool='move',color=COLORS[0],width=4,gesture=null,draft=null,ghost=null,defenseId='receive',tacticIndex=0,ignoreClickUntil=0;
 const toolList=[['move','移動'],['pen','畫筆'],['arrow','箭頭'],['eraser','橡皮擦'],['undo','復原'],['trash','清除路徑']];
 const svg=$('court');svg.innerHTML=courtBase();
@@ -24,7 +26,7 @@ function render(){
  $('tool-undo').disabled=!history.past.length;$('redo').disabled=!history.future.length;
  $('board-badge').textContent=PLAYERS.some(p=>history.present.positions[p.id])||history.present.ball?'自由配置':'空白球場';
  $('zone-note').hidden=!$('zone-toggle').checked;
- repaint();
+ repaint();courtAnalysis?.boardChanged();
 }
 function commit(next){history.commit(next);render();persist();}
 function perform(action){try{commit(action(history.present));}catch(e){toast(e.message);repaint();}}
@@ -39,6 +41,7 @@ $('tactics-menu').innerHTML=CATEGORIES.map(c=>'<div class="tactic-group"><h3>'+c
 $('role-menu').innerHTML=ROLE_INFO.map(r=>'<button class="role-button" data-role="'+r.id+'"><strong>'+r.id+'</strong><span>'+({S:'舉球員',OH:'主攻手',OP:'接應',MB:'攔中',L:'自由球員'}[r.id])+'</span></button>').join('');
 $('tactic-select').innerHTML=TACTICS.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('');
 const coach=new Coach({toast,onTopic:(kind,id)=>{if(kind==='defense'){defenseId=id;document.querySelectorAll('[data-defense]').forEach(b=>b.classList.toggle('selected',b.dataset.defense===id));repaint();}}});
+courtAnalysis=new CourtAnalysis({getBoard:()=>history.present,toast});
 $('close-chat').addEventListener('click',()=>{$('chat-panel').hidden=true;$('teaching-menu').hidden=false;});
 $('open-general-chat').addEventListener('click',()=>coach.open('defense',defenseId));
 $('zone-toggle').addEventListener('change',()=>render());
@@ -136,8 +139,8 @@ $('tactic-select').addEventListener('change',e=>openTactic(e.target.value));
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}));
 function info(mode){
  $('info-title').textContent=mode==='sources'?'教材來源與使用說明':'開始使用 VolleyBoard';
- $('info-content').innerHTML=mode==='sources'?'<p>本專案採用自行繪製的 SVG 圖示與球路，以下教材用於查核與整理文字。名稱、球路高度與配合節奏可因隊伍而不同。</p><ul>'+Object.values(SOURCES).map(s=>'<li><a href="'+s.url+'" target="_blank" rel="noopener noreferrer">'+esc(s.label)+'</a></li>').join('')+'</ul><div class="info-card"><h3>這是一塊教學戰術板</h3><p>球員站位由你自行配置；責任區域是範例，不會自動判斷站位或犯規。AI 根據文字描述回答，沒有自動讀取球場。Gemini 可能回答錯誤，規則與教材請以原始來源及實際賽事規定核對。</p></div>':
- '<p>先排出你想討論的情境，再用圖解與教學問答理解它。</p><ol><li><strong>放置球員：</strong>從待放區拖進球場，或點球員再點球場。每隊最多 6 人；將 L 拖到同隊球員上可替換。</li><li><strong>調整位置：</strong>拖曳場上球員，或選取後用方向鍵微調；Shift 加方向鍵可較大幅移動。Delete 可移回待放區。</li><li><strong>畫出路徑：</strong>選畫筆或箭頭後拖曳。橡皮擦會刪除整條路徑；Ctrl／⌘ + Z 復原，Shift + Ctrl／⌘ + Z 重做。</li><li><strong>查看戰術：</strong>點選 A 快等按鈕。每次只看一種球路，右側閱讀舉球、跑位與配合要點。</li><li><strong>學習防守：</strong>選防守主題或位置後，開啟聊天室。勾選顯示區域，可在球場查看責任範圍範例。</li><li><strong>留下配置：</strong>自動儲存於此瀏覽器，也能下載 JSON 戰術檔或 PNG 球場圖片。</li></ol><div class="info-card"><h3>即時 AI 與教材模式</h3><p>在本機 .env 設定 Gemini 金鑰並重新啟動服務，即可取得即時回覆。尚未設定時仍可使用教材模式，畫面會明確標示。不要把 API 金鑰放進 GitHub 或網頁程式。</p></div>';
+ $('info-content').innerHTML=mode==='sources'?'<p>本專案採用自行繪製的 SVG 圖示與球路，以下教材用於查核與整理文字。名稱、球路高度與配合節奏可因隊伍而不同。</p><ul>'+Object.values(SOURCES).map(s=>'<li><a href="'+s.url+'" target="_blank" rel="noopener noreferrer">'+esc(s.label)+'</a></li>').join('')+'</ul><div class="info-card"><h3>這是一塊教學戰術板</h3><p>球員站位由你自行配置；責任區域是範例，不會自動判斷站位或犯規。一般教學聊天室依文字描述回答；「AI 分析目前球場」會在你按下分析時讀取球員、排球位置及指定情境，並針對固定快照提供接發建議。畫筆、箭頭與區域範例不會送入分析。Gemini 可能回答錯誤，規則與教材請以原始來源及實際賽事規定核對。</p></div>':
+ '<p>先排出你想討論的情境，再用圖解與教學問答理解它。</p><ol><li><strong>放置球員：</strong>從待放區拖進球場，或點球員再點球場。每隊最多 6 人；將 L 拖到同隊球員上可替換。</li><li><strong>調整位置：</strong>拖曳場上球員，或選取後用方向鍵微調；Shift 加方向鍵可較大幅移動。Delete 可移回待放區。</li><li><strong>畫出路徑：</strong>選畫筆或箭頭後拖曳。橡皮擦會刪除整條路徑；Ctrl／⌘ + Z 復原，Shift + Ctrl／⌘ + Z 重做。</li><li><strong>查看戰術：</strong>點選 A 快等按鈕。每次只看一種球路，右側閱讀舉球、跑位與配合要點。</li><li><strong>學習防守：</strong>選防守主題或位置後，開啟聊天室。勾選顯示區域，可在球場查看責任範圍範例。</li><li><strong>分析目前球場：</strong>開啟接發站位分析，選擇我方隊伍、完整或局部示範，勾選接發人員並補充情境，再擷取球場。可以針對同一份快照追問；移動球員後請重新分析。</li><li><strong>留下配置：</strong>自動儲存於此瀏覽器，也能下載 JSON 戰術檔或 PNG 球場圖片。</li></ol><div class="info-card"><h3>即時 AI 與教材模式</h3><p>在本機 .env 設定 Gemini 金鑰並重新啟動服務，即可取得即時回覆。尚未設定時仍可使用教材模式，畫面會明確標示。不要把 API 金鑰放進 GitHub 或網頁程式。</p></div>';
  $('info-dialog').showModal();
 }
 $('help-open').addEventListener('click',()=>info('help'));$('sources-open').addEventListener('click',()=>info('sources'));

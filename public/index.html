@@ -33,6 +33,38 @@
   <p id="zone-note" class="zone-note" hidden>責任區域為入門範例，請依對方攻擊位置與球隊分工調整。</p>
  </section>
  <aside class="right-column" aria-label="戰術與教學">
+  <section id="analysis-entry" class="panel analysis-entry"><span class="eyebrow">READ YOUR COURT</span><h2>AI 分析目前球場</h2><p>排好接發站位，和教練討論分工、交界球與調整方法。</p><button type="button" id="analysis-open" class="btn primary full">開啟接發站位分析</button></section>
+  <section id="analysis-panel" class="panel analysis-panel" hidden aria-labelledby="analysis-title">
+   <div class="panel-heading"><div><span class="eyebrow">SERVE RECEIVE</span><h2 id="analysis-title" tabindex="-1">AI 分析目前球場</h2></div><button type="button" id="analysis-close" class="icon-btn" aria-label="關閉球場分析"><span data-icon="close"></span></button></div>
+   <p class="analysis-lead">先設定接發情境，再擷取球場。拖曳時不會自動發送 AI 請求。</p>
+   <div class="analysis-connection"><span id="analysis-status" role="status">開啟後確認連線</span><button type="button" id="analysis-reconnect" class="text-btn">重新檢查連線</button></div>
+   <details id="analysis-setup" class="analysis-help"><summary>API 金鑰與連線設定</summary><p>本機版：雙擊「設定Gemini金鑰.cmd」，在專案根目錄的 .env 中填入 GEMINI_API_KEY，儲存後停止並重新啟動 VolleyBoard，再按「重新檢查連線」。</p><p>GitHub Pages 只有靜態網頁；即時分析需要另外部署後端。金鑰只能放在本機 .env 或後端的環境變數，不要放在 public/config.js 或 GitHub 程式碼中。</p><p>尚未連線仍可查看快照與原有教材；球場分析不會以預設文字冒充 AI。</p></details>
+   <form id="analysis-form">
+    <details id="analysis-options" class="analysis-options" open><summary>接發情境與問題設定</summary>
+    <fieldset id="analysis-fields" class="analysis-fields"><legend class="sr-only">接發分析設定</legend>
+     <div class="analysis-fields-row"><label>我方接發隊伍<select id="analysis-team"><option value="blue">藍隊（下方）</option><option value="red">紅隊（上方）</option></select></label><label>配置範圍<select id="analysis-scope"><option value="full">完整站位（我方 6 人）</option><option value="partial">局部示範（至少 1 人）</option></select></label></div>
+     <label>畫面時點<select id="analysis-moment"><option value="unknown">不確定／尚未指定</option><option value="ready">發球前準備</option><option value="flight">發球後、接球前</option></select></label>
+     <fieldset class="analysis-receiver-field"><legend>哪些人負責接發？</legend><div id="analysis-receivers" class="analysis-receivers"></div><p class="small muted">可複選；不勾選代表分工未知。OH 1／2、MB 1／2 是同角色的不同球員。</p></fieldset>
+     <div class="analysis-fields-row"><label>對方發球位置<select id="analysis-origin"><option value="unknown">尚未指定</option><option value="left">我方視角左側</option><option value="middle">我方視角中間</option><option value="right">我方視角右側</option></select></label><label>預期來球<select id="analysis-target"><option value="unknown">尚未指定</option><option value="short">短球</option><option value="deep">深球</option><option value="seam">接球者交界</option></select></label></div>
+     <p id="analysis-orientation" class="small muted"></p>
+     <label>情境與分工補充<textarea id="analysis-notes" rows="2" maxlength="800" placeholder="例如：L 與 OH 接發，交界球尚未約定；這次只討論短球。"></textarea></label>
+     <label>這次想問什麼？<textarea id="analysis-question" rows="2" maxlength="1500" placeholder="可留白，讓 AI 先觀察配置並提出建議。"></textarea></label>
+    </fieldset></details>
+    <div class="analysis-actions"><button type="submit" id="analysis-start" class="btn primary">擷取球場並分析</button><button type="button" id="analysis-cancel" class="btn" hidden>取消等待</button></div>
+   </form>
+   <p id="analysis-error" class="analysis-error" role="alert" hidden></p>
+   <div id="analysis-session" hidden>
+    <p id="analysis-stale" class="analysis-stale" role="status" hidden></p>
+    <details id="analysis-snapshot" class="analysis-snapshot"><summary id="analysis-snapshot-title">本次送出的球場快照</summary><div id="analysis-preview"></div><p id="analysis-snapshot-context"></p><ul id="analysis-warnings"></ul><p class="small muted">快照僅包含球員、排球位置與以上情境；畫筆、箭頭、區域範例不送入分析。示意位置無法判定犯規。</p></details>
+    <div id="analysis-messages" class="analysis-messages" role="log" aria-live="polite" aria-label="本次球場快照的分析對話"></div>
+    <p id="analysis-pending" class="analysis-pending" role="status" hidden>Gemini 正在分析這份快照…</p>
+    <div id="analysis-sources" class="analysis-sources"></div>
+    <div id="analysis-follow-suggestions" class="chat-suggestions"><button type="button" data-analysis-question="這些接球者的交界球，可以如何約定責任？">交界球怎麼分工？</button><button type="button" data-analysis-question="請依這份快照，設計一個適合初學者的接發練習。">給我一個練習</button></div>
+    <form id="analysis-follow-form" class="analysis-follow-form"><label for="analysis-follow-input">追問這份快照</label><textarea id="analysis-follow-input" rows="2" maxlength="1500" placeholder="補充分工，或詢問這份站位的建議…" disabled></textarea><button type="submit" id="analysis-follow-send" class="btn primary" disabled>送出追問</button></form>
+    <div class="analysis-session-actions"><button type="button" id="analysis-export" class="text-btn" disabled>下載分析紀錄</button><button type="button" id="analysis-clear" class="text-btn">清除這次分析</button></div>
+    <p class="small muted">對話只保留在本頁，重新整理會清除。下載可保留快照與文字；AI 建議請配合實際來球和教練討論。</p>
+   </div>
+  </section>
   <div id="teaching-menu">
    <section class="panel defense-panel"><div class="panel-heading"><h2>防守區域</h2><label class="switch-label"><input id="zone-toggle" type="checkbox"><span class="switch-track"></span><span>顯示區域</span></label></div><div id="defense-menu" class="button-grid two"></div><p class="small muted">選擇情境，和教練一起理解防守分工。</p></section>
    <section class="panel tactics-panel"><div class="panel-heading"><h2>攻擊戰術與技術</h2><span class="badge">20 種圖解</span></div><div id="tactics-menu"></div><p class="small muted category-note">名稱與配合方式可依球隊調整。</p></section>

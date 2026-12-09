@@ -1,16 +1,17 @@
 {
   "name": "volleyboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "排球站位、單一戰術圖解與 AI 教學戰術板",
+  "description": "排球站位、戰術動畫、AI 教學與接發站位分析戰術板",
   "engines": { "node": ">=22.0.0" },
   "scripts": {
     "start": "node server/index.mjs",
     "dev": "node --watch server/index.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/run-browser.mjs",
     "build": "node scripts/build.mjs",
-    "check": "node --check public/app.js && node --check server/index.mjs"
+    "check": "node --check public/app.js && node --check public/modules/court-analysis.js && node --check public/modules/analysis-model.js && node --check server/index.mjs && node --check server/analysis.mjs"
   },
   "license": "MIT"
 }

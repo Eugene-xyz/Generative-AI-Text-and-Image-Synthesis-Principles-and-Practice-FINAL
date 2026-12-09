@@ -5,6 +5,8 @@ import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {findTopic,SOURCES,TACTICS} from '../public/data/content.js';
+import {cleanAnalysisInput,cleanAnalysisResult,ANALYSIS_SCHEMA} from '../public/modules/analysis-model.js';
+import {analysisPrompt,analysisContents,ANALYSIS_SOURCES} from './analysis.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 try{if(existsSync(path.join(ROOT,'.env')))process.loadEnvFile(path.join(ROOT,'.env'));}catch(error){console.error('Cannot read .env:',error.code||'invalid format');}
 const DEFAULT_MODEL='gemini-3.5-flash-lite';
@@ -60,23 +62,23 @@ export function createApp(options={}){
     res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
    }
    if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
-   if(pathname==='/api/status'&&req.method==='GET')return json(res,200,{configured:!!apiKey&&apiKey!=='YOUR_GEMINI_API_KEY',model,mode:apiKey?'gemini':'lessons'});
-   if(pathname!=='/api/chat')return json(res,404,{error:'找不到 API。'});
+   if(pathname==='/api/status'&&req.method==='GET')return json(res,200,{configured:!!apiKey&&apiKey!=='YOUR_GEMINI_API_KEY',model,mode:apiKey&&apiKey!=='YOUR_GEMINI_API_KEY'?'gemini':'lessons',features:{courtAnalysis:true}});
+   if(!['/api/chat','/api/analyze'].includes(pathname))return json(res,404,{error:'找不到 API。'});
+   const analyzing=pathname==='/api/analyze';
    if(req.method!=='POST')return json(res,405,{error:'請使用 POST。'});
    if(!req.headers['content-type']?.includes('application/json'))return json(res,415,{error:'請使用 application/json。'});
    const ip=req.socket.remoteAddress||'local',now=Date.now();let bucket=rate.get(ip);
    if(!bucket||now-bucket.start>=60000){bucket={start:now,count:0};rate.set(ip,bucket);}
    if(++bucket.count>limit){res.setHeader('Retry-After','60');return json(res,429,{error:'提問較頻繁，請稍等一分鐘再試。'});}
    if(rate.size>5000)for(const [key,value]of rate)if(now-value.start>60000)rate.delete(key);
-   let input;try{input=cleanInput(await readJson(req));}catch(error){return json(res,error.status||400,{error:error.message});}
+   let input;try{input=(analyzing?cleanAnalysisInput:cleanInput)(await readJson(req));}catch(error){return json(res,error.status||400,{error:error.message});}
    if(!apiKey||apiKey==='YOUR_GEMINI_API_KEY')return json(res,503,{code:'NOT_CONFIGURED',error:'尚未設定 Gemini 金鑰。請在本機 .env 填入 GEMINI_API_KEY 後重新啟動，或先使用教材模式。'});
    if(!/^[a-zA-Z0-9._-]+$/.test(model))return json(res,500,{error:'GEMINI_MODEL 格式不正確，請檢查本機設定。'});
-   const contents=input.history.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]}));
-   contents.push({role:'user',parts:[{text:input.message}]});
+   const contents=analyzing?analysisContents(input):[...input.history.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]})),{role:'user',parts:[{text:input.message}]}];
    try{
     const upstream=await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
-     body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt(input)}]},contents,generationConfig:{temperature:.5,maxOutputTokens:1800}}),
+     body:JSON.stringify({system_instruction:{parts:[{text:analyzing?analysisPrompt():systemPrompt(input)}]},contents,generationConfig:analyzing?{temperature:.3,maxOutputTokens:4096,responseMimeType:'application/json',responseJsonSchema:ANALYSIS_SCHEMA}:{temperature:.5,maxOutputTokens:1800}}),
      signal:AbortSignal.timeout(30000)
     });
     if(!upstream.ok){
@@ -89,6 +91,12 @@ export function createApp(options={}){
     const data=await upstream.json();
     const reply=data.candidates?.[0]?.content?.parts?.filter(p=>typeof p.text==='string'&&!p.thought).map(p=>p.text).join('\n').trim();
     if(!reply)return json(res,502,{error:'Gemini 沒有提供文字回覆，請換一種方式描述問題。'});
+    if(analyzing){
+     let analysis;
+     try{if(reply.length>10000||data.candidates?.[0]?.finishReason==='MAX_TOKENS')throw Error();analysis=cleanAnalysisResult(JSON.parse(reply));}
+     catch{return json(res,502,{code:'INVALID_ANALYSIS',error:'Gemini 分析回覆不完整，請重試；若持續發生，請檢查 GEMINI_MODEL 是否支援結構化輸出。'});}
+     return json(res,200,{analysis,snapshotId:input.snapshotId,sources:ANALYSIS_SOURCES,mode:'gemini'});
+    }
     const topic=findTopic(input.kind,input.topicId);
     return json(res,200,{reply:reply.slice(0,5000),sources:[...new Set([...topic.sources,'rules'])],mode:'gemini'});
    }catch(error){return json(res,504,{error:['TimeoutError','AbortError'].includes(error.name)?'Gemini 回覆逾時，請稍後再試。':'無法連線到 Gemini，請確認網路後重試。'});}

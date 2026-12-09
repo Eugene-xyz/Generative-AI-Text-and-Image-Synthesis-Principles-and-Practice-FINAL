@@ -33,7 +33,13 @@ node server/index.mjs
 
 預設模型為 gemini-3.5-flash-lite。模型存取及配額取決於你的 Google 帳戶；如需調整，修改 .env 的 GEMINI_MODEL，依 [Google 模型文件](https://ai.google.dev/gemini-api/docs/models) 選擇可用名稱。
 
-金鑰只在 Node.js 後端使用。.gitignore 已排除 .env；公開範本 .env.example 不含金鑰。若無金鑰、使用 GitHub Pages 靜態版或 API 暫時無法使用，戰術板和預設教材仍可操作，畫面會明確標示模式。尚未使用你的真實金鑰測試即時模型回覆。
+金鑰只在 Node.js 後端使用。.gitignore 已排除 .env；公開範本 .env.example 不含金鑰。若無金鑰、使用 GitHub Pages 靜態版或 API 暫時無法使用，戰術板和預設教材仍可操作，畫面會明確標示模式。已於 2026-12-09 完成真實 Gemini 聊天、追問與球場分析測試；模型權限與配額仍依帳戶當時狀態。
+
+## AI 分析目前球場（接發站位第一版）
+
+右側開啟「接發站位分析」，設定我方隊伍、完整／局部示範、接發人員及來球情境，按下分析取得目前配置的觀察、需要確認的資訊、調整與練習建議。支援同一快照追問、球場／設定變更提醒、重新分析、取消等待及下載分析紀錄。
+
+與原本聊天室共用 `.env` 的 `GEMINI_API_KEY`。此功能不會移動球員，也不會在拖曳時自動呼叫 API。詳細操作、金鑰位置與驗收清單請看 [AI 球場分析使用說明](docs/AI球場分析使用說明.md)。
 
 ## 已實作功能
 
@@ -50,6 +56,7 @@ node server/index.mjs
 - 交叉戰術標明具體跑法；Pipe／Bic 說明命名差異；打手出界僅標觸手點，不畫對方攔網手。
 - 黑色人物示意圖：站立身高與網頂比例依約 175:243 設計，圖片不標高度。
 - 防守及五個位置的聊天室，支援 Gemini 連續對話與明確標示的教材模式。
+- 接發站位 AI 分析：角色座標、紅藍隊視角、完整／局部示範、固定快照、追問與變更提醒、TXT 分析紀錄下載。
 - 本機自動存檔、JSON 匯出／載入、PNG 球場匯出。
 - 桌面、平板與手機版面；教學視窗可用 Escape 關閉。
 
@@ -92,6 +99,10 @@ VolleyBoard/
 └─ LICENSE
 ~~~
 
+## 完整功能驗收
+
+2026-12-09 已完成完整功能檢查，包含真實 Gemini 回覆，並修正局部 L 替換、錯誤匯入驗證及 320px 小螢幕溢出。可直接照 [完整功能測試清單與結果](docs/完整功能測試清單與結果.md) 操作。
+
 ## 測試與打包
 
 ~~~sh
@@ -104,7 +115,7 @@ node scripts/export-diagrams.mjs
 無 npm 時可直接使用：
 
 ~~~sh
-node --test tests/board.test.mjs tests/server.test.mjs tests/tactics.test.mjs tests/motion.test.mjs
+node --test tests/*.test.mjs
 node --check public/app.js
 node scripts/build.mjs
 ~~~
@@ -114,12 +125,10 @@ node scripts/build.mjs
 ~~~sh
 npm install --no-save playwright
 npx playwright install chromium
-node server/index.mjs
-# 在另一個終端機執行：
-node tests/browser-smoke.mjs
-node tests/tactics-browser.mjs
-node tests/animation-browser.mjs
+node tests/run-browser.mjs
 ~~~
+
+瀏覽器測試啟動獨立的暫時本機伺服器，不使用真實金鑰；完成後會關閉。已有 Playwright 安裝時可用 VB_PLAYWRIGHT 指定其 index.mjs，VB_BROWSER 指定 Chrome 執行檔。
 
 戰術圖的查核依據與修正詳見 [戰術修正紀錄](docs/戰術修正紀錄.md)。資料夾保留目前版本的必要文件及 4 張展示截圖；原始概念圖在 docs/concepts/，只保留一份。
 
@@ -135,7 +144,7 @@ node tests/animation-browser.mjs
 
 ## 已知範圍
 
-站位、輪轉與責任區域用於教學；系統不自動裁判站位或犯規。AI 根據文字描述回答，沒有自動讀取球場座標。教材的前／後與快攻名稱依舉球員面向及球隊約定，請先閱讀各圖解附註；後排攻擊不可只看圖上位置判斷合法性。
+站位、輪轉與責任區域用於教學；系統不自動裁判站位或犯規。一般教學聊天室依文字描述回答；接發分析則在按下分析時讀取固定球場快照。快照不包含畫筆語意、影片、腳部或輪轉身分，不能用來裁判犯規。教材的前／後與快攻名稱依舉球員面向及球隊約定，請先閱讀各圖解附註；後排攻擊不可只看圖上位置判斷合法性。
 
 程式及自行繪製的 SVG 採 MIT 授權；外部教材與原始概念圖的來源及適用範圍見 [教材來源與圖解設計](docs/教材來源與圖解設計.md)。
 
