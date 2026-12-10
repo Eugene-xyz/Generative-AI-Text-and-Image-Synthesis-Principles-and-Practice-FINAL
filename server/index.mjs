@@ -7,6 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {findTopic,SOURCES,TACTICS} from '../public/data/content.js';
 import {cleanAnalysisInput,cleanAnalysisResult,ANALYSIS_SCHEMA} from '../public/modules/analysis-model.js';
 import {analysisPrompt,analysisContents,ANALYSIS_SOURCES} from './analysis.mjs';
+import {createAiGuard} from './ai-guard.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 try{if(existsSync(path.join(ROOT,'.env')))process.loadEnvFile(path.join(ROOT,'.env'));}catch(error){console.error('Cannot read .env:',error.code||'invalid format');}
 const DEFAULT_MODEL='gemini-3.5-flash-lite';
@@ -47,8 +48,7 @@ export function createApp(options={}){
  const fetchImpl=options.fetchImpl||fetch;
  const root=path.resolve(options.publicDir||path.join(ROOT,'public'));
  const allowedOrigins=(options.allowedOrigins??process.env.ALLOWED_ORIGINS??'').split(',').map(s=>s.trim()).filter(Boolean);
- const limit=Number(options.rateLimit??process.env.CHAT_RATE_LIMIT??20);
- const rate=new Map();
+ const guard=createAiGuard(options);
  return http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
@@ -62,19 +62,19 @@ export function createApp(options={}){
     res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
    }
    if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
-   if(pathname==='/api/status'&&req.method==='GET')return json(res,200,{configured:!!apiKey&&apiKey!=='YOUR_GEMINI_API_KEY',model,mode:apiKey&&apiKey!=='YOUR_GEMINI_API_KEY'?'gemini':'lessons',features:{courtAnalysis:true}});
+   if(pathname==='/api/status'&&req.method==='GET')return json(res,200,{configured:!!apiKey&&apiKey!=='YOUR_GEMINI_API_KEY',enabled:guard.enabled,model,mode:guard.enabled&&apiKey&&apiKey!=='YOUR_GEMINI_API_KEY'?'gemini':'lessons',features:{courtAnalysis:true}});
    if(!['/api/chat','/api/analyze'].includes(pathname))return json(res,404,{error:'找不到 API。'});
    const analyzing=pathname==='/api/analyze';
    if(req.method!=='POST')return json(res,405,{error:'請使用 POST。'});
    if(!req.headers['content-type']?.includes('application/json'))return json(res,415,{error:'請使用 application/json。'});
-   const ip=req.socket.remoteAddress||'local',now=Date.now();let bucket=rate.get(ip);
-   if(!bucket||now-bucket.start>=60000){bucket={start:now,count:0};rate.set(ip,bucket);}
-   if(++bucket.count>limit){res.setHeader('Retry-After','60');return json(res,429,{error:'提問較頻繁，請稍等一分鐘再試。'});}
-   if(rate.size>5000)for(const [key,value]of rate)if(now-value.start>60000)rate.delete(key);
+   const clientLimit=guard.checkClient(req);
+   if(clientLimit){res.setHeader('Retry-After',String(clientLimit.retryAfter));return json(res,clientLimit.status,{code:clientLimit.code,error:clientLimit.error});}
    let input;try{input=(analyzing?cleanAnalysisInput:cleanInput)(await readJson(req));}catch(error){return json(res,error.status||400,{error:error.message});}
    if(!apiKey||apiKey==='YOUR_GEMINI_API_KEY')return json(res,503,{code:'NOT_CONFIGURED',error:'尚未設定 Gemini 金鑰。請在本機 .env 填入 GEMINI_API_KEY 後重新啟動，或先使用教材模式。'});
    if(!/^[a-zA-Z0-9._-]+$/.test(model))return json(res,500,{error:'GEMINI_MODEL 格式不正確，請檢查本機設定。'});
    const contents=analyzing?analysisContents(input):[...input.history.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]})),{role:'user',parts:[{text:input.message}]}];
+   const reservation=guard.reserve();
+   if(!reservation.release){res.setHeader('Retry-After',String(reservation.retryAfter));return json(res,reservation.status,{code:reservation.code,error:reservation.error});}
    try{
     const upstream=await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
@@ -100,6 +100,7 @@ export function createApp(options={}){
     const topic=findTopic(input.kind,input.topicId);
     return json(res,200,{reply:reply.slice(0,5000),sources:[...new Set([...topic.sources,'rules'])],mode:'gemini'});
    }catch(error){return json(res,504,{error:['TimeoutError','AbortError'].includes(error.name)?'Gemini 回覆逾時，請稍後再試。':'無法連線到 Gemini，請確認網路後重試。'});}
+   finally{reservation.release();}
   }
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'不支援此操作。'});
   const relative=pathname==='/'?'index.html':pathname.replace(/^\/+/,'');

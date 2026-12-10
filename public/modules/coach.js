@@ -1,5 +1,6 @@
 import {ROLE_INFO,DEFENSE_TOPICS,TACTICS,SOURCES,findTopic} from '../data/content.js';
 import {esc} from './graphics.js';
+import {checkApiStatus} from './api-connection.js';
 export function lessonReply(kind,id,question){
  const topic=findTopic(kind,id)||DEFENSE_TOPICS[0],q=question.trim();
  if(/交界|中間.*(沒|誰)|兩.*之間|三人接發/.test(q))return {text:'三人接發可以先這樣練：\n\n1. 先約定每一組相鄰接球者，交界球由誰優先；不要假設一定是自由球員全包。\n2. 依發球方向與球的飛行調整，優先者提早喊「我來」，旁邊的人補位。\n3. 用慢速發球反覆練交界，再逐漸增加變化。\n\n你們左、中、右分別由哪些位置的球員接發？這個資訊可以幫你們釐清分工。',sources:['defense','roles']};
@@ -22,15 +23,23 @@ export class Coach {
   document.querySelectorAll('[data-chat-kind]').forEach(b=>b.addEventListener('click',()=>this.change(b.dataset.chatKind,b.dataset.chatKind==='position'?'L':'receive')));
   this.el('clear-chat').addEventListener('click',()=>this.change(this.kind,this.id));
   this.el('offline-chat').addEventListener('change',()=>this.updateStatus());
+  this.el('chat-reconnect').addEventListener('click',()=>this.checkStatus());
   this.el('chat-suggestions').addEventListener('click',e=>{const b=e.target.closest('button');if(b){this.el('chat-input').value=b.dataset.question;this.send();}});
   this.checkStatus();this.change(this.kind,this.id);
  }
  async checkStatus(){
-  try{const r=await fetch(this.base+'/api/status',{signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error();const data=await r.json();this.ready=data.configured===true;this.model=data.model||'';}
-  catch{this.ready=false;}
+  if(this.checking||this.busy)return;
+  this.checking=true;this.ready=false;this.el('chat-reconnect').disabled=true;
+  this.el('offline-chat').checked=true;this.el('offline-chat').disabled=true;
+  try{
+   const data=await checkApiStatus(this.base,{onProgress:message=>{this.connectionMessage=message;this.updateStatus();}});
+   this.ready=data.configured===true&&data.enabled!==false;this.model=data.model||'';
+   this.connectionMessage=data.enabled===false?'網站管理者已暫停 AI':data.configured!==true?'尚未設定 AI 服務':'';
+  }catch{this.ready=false;this.connectionMessage='AI 暫時未連線，可按「重新檢查連線」';}
+  this.checking=false;this.el('chat-reconnect').disabled=false;
   this.el('offline-chat').checked=!this.ready;this.el('offline-chat').disabled=!this.ready;this.updateStatus();
  }
- updateStatus(){this.el('chat-status').textContent=this.ready&&!this.el('offline-chat').checked?'Gemini 模式 · 可連續追問':'教材模式 · 預先整理內容';}
+ updateStatus(){this.el('chat-status').textContent=this.ready&&!this.el('offline-chat').checked?'Gemini 模式 · 可連續追問':'教材模式 · '+(this.connectionMessage||'預先整理內容');}
  change(kind,id){
   this.controller?.abort();this.sequence++;this.busy=false;this.el('chat-send').disabled=false;this.kind=kind;this.id=id;this.messages=[];
   const options=kind==='position'?ROLE_INFO:DEFENSE_TOPICS;
@@ -44,7 +53,7 @@ export class Coach {
   this.el('chat-suggestions').innerHTML=[topic.question,'給我一個練習例子'].map(q=>'<button type="button" data-question="'+esc(q)+'">'+esc(q)+'</button>').join('');
   this.onTopic?.(kind,id);
  }
- open(kind,id){this.change(kind,id);this.el('teaching-menu').hidden=true;this.el('chat-panel').hidden=false;if(matchMedia('(max-width:1000px)').matches)this.el('chat-panel').scrollIntoView({behavior:'smooth',block:'start'});}
+ open(kind,id){this.change(kind,id);if(!this.ready&&!this.checking)this.checkStatus();this.el('teaching-menu').hidden=true;this.el('chat-panel').hidden=false;if(matchMedia('(max-width:1000px)').matches)this.el('chat-panel').scrollIntoView({behavior:'smooth',block:'start'});}
  append(role,text,label,error=false){
   const row=document.createElement('div');row.className='chat-message '+(role==='user'?'user':'assistant')+(error?' error':'');
   const avatar=document.createElement('span');avatar.className='message-avatar';avatar.textContent=role==='user'?'你':label?.includes('教材')?'書':'AI';

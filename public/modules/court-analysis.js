@@ -1,5 +1,6 @@
 import {PLAYERS,copy} from './board-model.js';
 import {esc} from './graphics.js';
+import {checkApiStatus} from './api-connection.js';
 import {SOURCES} from '../data/content.js';
 import {TEAM_NAMES,MOMENTS,SERVE_ORIGINS,TARGETS,DEFAULT_QUESTION,captureBoard,cleanContext,boardSignature,contextSignature,courtPoint,snapshotFacts,snapshotWarnings,cleanAnalysisResult,resultText,trimAnalysisHistory} from './analysis-model.js';
 
@@ -29,12 +30,14 @@ export class CourtAnalysis {
   }
   open() {
     $('analysis-panel').hidden=false;$('analysis-entry').hidden=true;$('chat-panel').hidden=true;$('teaching-menu').hidden=true;
-    if(!this.opened){$('analysis-team').value=$('practice-team').value;this.opened=true;this.renderReceivers();this.checkStatus();}
+    if(!this.opened){$('analysis-team').value=$('practice-team').value;this.opened=true;this.renderReceivers();}
+    if(!this.ready&&!this.checking)this.checkStatus();
     this.syncSession();$('analysis-title').focus({preventScroll:true});
     if(matchMedia('(max-width:1000px)').matches)$('analysis-panel').scrollIntoView({block:'start',behavior:'auto'});
   }
   close() {
     if(this.busy)this.cancel();
+    this.statusSequence++;this.statusController?.abort();this.checking=false;this.controls();
     $('analysis-panel').hidden=true;$('analysis-entry').hidden=false;$('teaching-menu').hidden=false;
     $('analysis-open').focus({preventScroll:true});
   }
@@ -62,15 +65,15 @@ export class CourtAnalysis {
   }
   async checkStatus() {
     if(this.checking||this.busy)return;
-    const seq=++this.statusSequence;this.checking=true;this.ready=false;this.controls();
+    const seq=++this.statusSequence;this.statusController=new AbortController();this.checking=true;this.ready=false;this.controls();
     $('analysis-status').textContent='正在確認後端設定…';
     try {
-      const response=await fetch(this.base+'/api/status',{signal:AbortSignal.timeout(5000),cache:'no-store'});
-      if(!response.ok)throw Error();const data=await response.json();if(seq!==this.statusSequence)return;
+      const data=await checkApiStatus(this.base,{signal:this.statusController.signal,onProgress:message=>{if(seq===this.statusSequence)$('analysis-status').textContent=message;}});if(seq!==this.statusSequence)return;
       if(!data.features?.courtAnalysis)this.connectionMessage='目前後端尚未支援球場分析，請更新後端後重新啟動。';
-      else if(data.configured!==true)this.connectionMessage='尚未設定 Gemini 金鑰。請填入本機 .env，重新啟動服務後檢查連線。';
+      else if(data.enabled===false)this.connectionMessage='網站管理者暫時關閉了 AI，仍可使用球場、戰術動畫與教材。';
+      else if(data.configured!==true)this.connectionMessage=this.base?'公開版尚未完成 AI 設定，請聯絡網站管理者；你不需要輸入金鑰。':'尚未設定 Gemini 金鑰。請填入本機 .env，重新啟動服務後檢查連線。';
       else {this.ready=true;this.connectionMessage='Gemini 已設定 · 可送出分析';}
-    } catch {this.connectionMessage='此頁尚未連上可用的 AI 後端。請使用本機啟動器，或確認部署的後端網址與服務狀態。';}
+    } catch {if(seq===this.statusSequence)this.connectionMessage=this.base?'AI 服務尚未回應，請稍後按「重新檢查連線」；球場與原有教材仍可使用。':'此頁尚未連上可用的 AI 後端。請使用本機啟動器，或確認部署的後端網址與服務狀態。';}
     finally {
       if(seq===this.statusSequence){this.checking=false;$('analysis-status').textContent=this.connectionMessage;$('analysis-setup').open=!this.ready;this.controls();}
     }

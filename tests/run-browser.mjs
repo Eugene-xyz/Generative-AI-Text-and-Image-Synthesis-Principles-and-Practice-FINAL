@@ -2,7 +2,7 @@
 import {spawn} from 'node:child_process';
 import path from 'node:path';
 import {createApp} from '../server/index.mjs';
-const suites=['browser-smoke.mjs','tactics-browser.mjs','animation-browser.mjs','analysis-browser.mjs','completeness-browser.mjs'];
+const suites=['browser-smoke.mjs','tactics-browser.mjs','animation-browser.mjs','analysis-browser.mjs','completeness-browser.mjs','cloud-browser.mjs'];
 const requested=process.argv.slice(2);
 if(requested.some(name=>!suites.includes(name)))throw Error('Unknown browser test suite.');
 const server=createApp({apiKey:'',rateLimit:1000});

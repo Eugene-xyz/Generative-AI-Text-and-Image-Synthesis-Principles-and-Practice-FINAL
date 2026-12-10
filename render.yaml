@@ -2,7 +2,8 @@ services:
   - type: web
     name: volleyboard
     runtime: node
-    buildCommand: node --check server/index.mjs
+    plan: free
+    buildCommand: npm run check && npm test
     startCommand: node server/index.mjs
     healthCheckPath: /api/status
     envVars:
@@ -14,4 +15,19 @@ services:
         value: gemini-3.5-flash-lite
       - key: GEMINI_API_KEY
         sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://eugene-xyz.github.io
+      - key: AI_ENABLED
+        value: "true"
+      - key: CHAT_RATE_LIMIT
+        value: "10"
+      - key: AI_GLOBAL_RATE_LIMIT
+        value: "20"
+      - key: AI_DAILY_REQUEST_LIMIT
+        value: "200"
+      - key: AI_MAX_CONCURRENT
+        value: "3"
+      # Render ingress appends the remote address; never trust the leftmost caller-supplied IP.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
 
