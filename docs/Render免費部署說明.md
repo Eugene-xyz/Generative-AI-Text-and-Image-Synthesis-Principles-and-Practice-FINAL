@@ -2,7 +2,7 @@
 
 GitHub Pages 提供靜態介面，Render 執行同一個 Node.js 後端的 `/api/chat`、`/api/analyze` 與 `/api/status`。瀏覽器只傳問題及分析快照；Gemini 金鑰由後端加入 Google API 請求，不會傳回瀏覽器。
 
-目前服務：[volleyboard-eugene.onrender.com](https://volleyboard-eugene.onrender.com)，使用 Free、Oregon、Node.js 24。2026-12-10 已確認健康檢查正常、支援球場分析；金鑰尚待管理者填入，公開版真實 AI 驗證待完成。
+目前服務：[volleyboard-eugene.onrender.com](https://volleyboard-eugene.onrender.com)，使用 Free、Oregon、Node.js 24。2026-12-10 管理者已在 Render 設定金鑰，並從公開 GitHub Pages 完成一般聊天、聊天追問、球場分析及分析追問，共 4 次真實 Gemini 請求。健康檢查確認 `configured: true` 與 `enabled: true`；訪客不需輸入金鑰。詳細驗證見 [測試紀錄](測試紀錄.md)。
 
 此服務使用公開 Git 網址建立。更新後端時請到 Render → Manual Deploy → Deploy latest commit，並確認新版本成功；GitHub Pages 仍由既有 GitHub Actions 自動部署。服務不會讀取或同步本機 .env。
 

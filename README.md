@@ -4,7 +4,7 @@
 
 [開啟 VolleyBoard 線上展示](https://eugene-xyz.github.io/Generative-AI-Text-and-Image-Synthesis-Principles-and-Practice-FINAL/)
 
-線上版提供球場、戰術動畫與教材聊天室，並已設定連接 [Render 免費後端](https://volleyboard-eugene.onrender.com)。即時 Gemini 聊天與球場分析需由管理者在 Render 設定金鑰；訪客不需填入金鑰。服務休眠時會顯示啟動等待提示；本機版仍使用自己的 .env。
+線上版提供球場、戰術動畫、教材聊天室，並透過 [Render 免費後端](https://volleyboard-eugene.onrender.com) 提供即時 Gemini 聊天與球場分析。2026-12-10 已從公開網頁驗證兩項 AI 功能及各自的追問；訪客不需填入金鑰。服務休眠時會顯示啟動等待提示；本機版仍使用自己的 .env。
 
 免費雲端設定與金鑰存放方式見 [Render 免費部署說明](docs/Render免費部署說明.md)。版本 1.1.1 加入外部主機啟動等待、聊天室重新連線、兩種 AI 共用的流量控制與暫停開關；本機模式保留。免費主機的記憶體計數會在休眠／重啟後歸零，不是帳單上限。
 
@@ -35,13 +35,13 @@ node server/index.mjs
 
 預設模型為 gemini-3.5-flash-lite。模型存取及配額取決於你的 Google 帳戶；如需調整，修改 .env 的 GEMINI_MODEL，依 [Google 模型文件](https://ai.google.dev/gemini-api/docs/models) 選擇可用名稱。
 
-金鑰只在 Node.js 後端使用。.gitignore 已排除 .env；公開範本 .env.example 不含金鑰。若無金鑰、使用 GitHub Pages 靜態版或 API 暫時無法使用，戰術板和預設教材仍可操作，畫面會明確標示模式。已於 2026-12-09 完成真實 Gemini 聊天、追問與球場分析測試；模型權限與配額仍依帳戶當時狀態。
+金鑰只在 Node.js 後端使用。.gitignore 已排除 .env；公開範本 .env.example 不含金鑰。若無金鑰、使用尚未連接後端的靜態版或 API 暫時無法使用，戰術板和預設教材仍可操作，畫面會明確標示模式。已於 2026-12-09 完成本機真實 Gemini 測試，並於 2026-12-10 完成公開 Pages 聊天、球場分析與追問驗證；模型權限與配額仍依帳戶當時狀態。
 
 ## AI 分析目前球場（接發站位第一版）
 
 右側開啟「接發站位分析」，設定我方隊伍、完整／局部示範、接發人員及來球情境，按下分析取得目前配置的觀察、需要確認的資訊、調整與練習建議。支援同一快照追問、球場／設定變更提醒、重新分析、取消等待及下載分析紀錄。
 
-與原本聊天室共用 `.env` 的 `GEMINI_API_KEY`。此功能不會移動球員，也不會在拖曳時自動呼叫 API。詳細操作、金鑰位置與驗收清單請看 [AI 球場分析使用說明](docs/AI球場分析使用說明.md)。
+與原本聊天室共用後端的 `GEMINI_API_KEY`：本機在 `.env` 設定，公開版在 Render 環境變數設定。此功能不會移動球員，也不會在拖曳時自動呼叫 API。詳細操作、金鑰位置與驗收清單請看 [AI 球場分析使用說明](docs/AI球場分析使用說明.md)。
 
 ## 已實作功能
 
@@ -142,7 +142,7 @@ node tests/run-browser.mjs
 
 將這個 VolleyBoard 資料夾作為儲存庫根目錄即可，不必上傳外層資料夾。可使用 GitHub Desktop 或 Git 指令，詳見 [使用與部署說明](docs/使用與部署說明.md)。
 
-只上傳程式與文件，勿提交 .env、node_modules 或任何真實金鑰。GitHub Pages 可以展示球場與教材；即時 Gemini 需要另外部署 Node.js 後端，或直接把整個專案部署到支援 Node.js 的主機。
+只上傳程式與文件，勿提交 .env、node_modules 或任何真實金鑰。目前 GitHub Pages 已連接 Render Node.js 後端，提供即時 Gemini；若複製至自己的儲存庫，需另行部署後端並設定網址與允許來源。
 
 ## 已知範圍
 
