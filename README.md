@@ -4,7 +4,7 @@
 
 [開啟 VolleyBoard 線上展示](https://eugene-xyz.github.io/Generative-AI-Text-and-Image-Synthesis-Principles-and-Practice-FINAL/)
 
-線上版提供球場、戰術動畫與教材聊天室。即時 Gemini 回覆需使用本機 .env，或另外部署有私密金鑰設定的後端；GitHub Pages 不會讀取你的本機金鑰。
+線上版提供球場、戰術動畫與教材聊天室，並已設定連接 [Render 免費後端](https://volleyboard-eugene.onrender.com)。即時 Gemini 聊天與球場分析需由管理者在 Render 設定金鑰；訪客不需填入金鑰。服務休眠時會顯示啟動等待提示；本機版仍使用自己的 .env。
 
 免費雲端設定與金鑰存放方式見 [Render 免費部署說明](docs/Render免費部署說明.md)。版本 1.1.1 加入外部主機啟動等待、聊天室重新連線、兩種 AI 共用的流量控制與暫停開關；本機模式保留。免費主機的記憶體計數會在休眠／重啟後歸零，不是帳單上限。
 

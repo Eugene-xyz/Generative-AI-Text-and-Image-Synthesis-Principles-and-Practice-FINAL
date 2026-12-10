@@ -2,6 +2,10 @@
 
 GitHub Pages 提供靜態介面，Render 執行同一個 Node.js 後端的 `/api/chat`、`/api/analyze` 與 `/api/status`。瀏覽器只傳問題及分析快照；Gemini 金鑰由後端加入 Google API 請求，不會傳回瀏覽器。
 
+目前服務：[volleyboard-eugene.onrender.com](https://volleyboard-eugene.onrender.com)，使用 Free、Oregon、Node.js 24。2026-12-10 已確認健康檢查正常、支援球場分析；金鑰尚待管理者填入，公開版真實 AI 驗證待完成。
+
+此服務使用公開 Git 網址建立。更新後端時請到 Render → Manual Deploy → Deploy latest commit，並確認新版本成功；GitHub Pages 仍由既有 GitHub Actions 自動部署。服務不會讀取或同步本機 .env。
+
 ## 部署設定
 
 從 Render 的 New → Web Service，連接本專案 `main` 分支。Root Directory 留白、Runtime 選 Node、Instance Type 必須選 **Free**。也可使用根目錄的 `render.yaml` Blueprint；範本已指定 `plan: free`。
