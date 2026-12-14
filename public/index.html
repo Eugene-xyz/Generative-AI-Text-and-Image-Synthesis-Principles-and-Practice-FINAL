@@ -6,6 +6,7 @@
 <title>VolleyBoard｜排球站位與戰術教學</title>
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./lessons.css">
 <script src="./config.js"></script><script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -26,17 +27,31 @@
   <section class="file-actions" aria-label="戰術存檔"><button class="btn" id="save-file"><span data-icon="save"></span>儲存戰術</button><button class="btn" id="load-file"><span data-icon="upload"></span>載入戰術</button><input id="file-input" type="file" accept=".json,application/json" hidden></section>
  </aside>
  <section class="panel court-panel" aria-labelledby="court-heading">
-  <div class="panel-heading court-heading"><div><span class="eyebrow">YOUR TACTICAL SPACE</span><h1 id="court-heading">我的戰術板</h1></div><span id="board-badge" class="badge neutral">空白球場</span></div>
+  <div class="panel-heading court-heading"><div><span class="eyebrow">YOUR TACTICAL SPACE</span><h1 id="court-heading">我的戰術板</h1></div><button type="button" id="lesson-open" class="btn lesson-launch" aria-haspopup="dialog"><span data-icon="book"></span>教學情境<span class="lesson-count">6</span></button></div>
+  <span id="board-badge" class="sr-only">空白球場</span>
+  <div id="lesson-strip" hidden><button id="lesson-jump" class="text-btn"></button><button type="button" id="lesson-exit" class="text-btn">回自由配置</button></div>
   <div class="court-toolbar"><label class="sr-only" for="practice-team">練習隊伍</label><select id="practice-team"><option value="blue">藍隊</option><option value="red">紅隊</option></select><button id="formation" class="btn subtle">載入六人範例</button><button id="rotate" class="btn subtle"><span data-icon="rotate"></span>輪轉練習</button></div>
   <div id="court-wrap" class="court-wrap"><svg id="court" viewBox="0 0 400 760" tabindex="0" aria-label="排球場；可拖曳球員或使用畫筆"></svg></div>
+  <p class="serve-guide"><span></span>題目來球方向<i></i>預期落點 · 發球後示意</p>
   <div class="court-caption"><span class="hint-dot"></span><p id="court-hint" aria-live="polite">從左側拖入球員與排球，開始你的第一個戰術。</p></div>
   <p id="zone-note" class="zone-note" hidden>責任區域為入門範例，請依對方攻擊位置與球隊分工調整。</p>
  </section>
  <aside class="right-column" aria-label="戰術與教學">
+  <section id="lesson-task" class="panel" aria-labelledby="lesson-title" hidden>
+   <div class="lesson-row"><span class="eyebrow" id="lesson-progress"></span><button class="text-btn" id="lesson-switch">換一題</button></div>
+   <h2 id="lesson-title" tabindex="-1"></h2>
+   <p id="lesson-context"></p><p id="lesson-situation"></p>
+   <ol id="lesson-steps"></ol>
+   <details id="lesson-hint"><summary>查看提示</summary><p></p></details>
+   <div class="lesson-actions"><button id="lesson-reset" class="btn">重設情境</button><button id="lesson-answer" class="btn" aria-haspopup="dialog">查看參考解法</button></div>
+   <button id="lesson-analyze" class="btn primary full">帶入 AI 分析</button>
+   <button class="text-btn jump-to-court" id="lesson-board">回球場調整站位</button>
+  </section>
   <section id="analysis-entry" class="panel analysis-entry"><span class="eyebrow">READ YOUR COURT</span><h2>AI 分析目前球場</h2><p>排好接發站位，和教練討論分工、交界球與調整方法。</p><button type="button" id="analysis-open" class="btn primary full">開啟接發站位分析</button></section>
   <section id="analysis-panel" class="panel analysis-panel" hidden aria-labelledby="analysis-title">
    <div class="panel-heading"><div><span class="eyebrow">SERVE RECEIVE</span><h2 id="analysis-title" tabindex="-1">AI 分析目前球場</h2></div><button type="button" id="analysis-close" class="icon-btn" aria-label="關閉球場分析"><span data-icon="close"></span></button></div>
    <p class="analysis-lead">先設定接發情境，再擷取球場。拖曳時不會自動發送 AI 請求。</p>
+   <div id="analysis-lesson" hidden><strong id="analysis-lesson-name"></strong><button class="text-btn" type="button" id="analysis-return-lesson">回到任務</button></div>
    <div class="analysis-connection"><span id="analysis-status" role="status">開啟後確認連線</span><button type="button" id="analysis-reconnect" class="text-btn">重新檢查連線</button></div>
    <details id="analysis-setup" class="analysis-help"><summary>API 金鑰與連線設定</summary><p>本機版：雙擊「設定Gemini金鑰.cmd」，在專案根目錄的 .env 中填入 GEMINI_API_KEY，儲存後停止並重新啟動 VolleyBoard，再按「重新檢查連線」。</p><p>GitHub Pages 只有靜態網頁；即時分析需要另外部署後端。金鑰只能放在本機 .env 或後端的環境變數，不要放在 public/config.js 或 GitHub 程式碼中。</p><p>尚未連線仍可查看快照與原有教材；球場分析不會以預設文字冒充 AI。</p></details>
    <form id="analysis-form">
@@ -56,6 +71,12 @@
    <div id="analysis-session" hidden>
     <p id="analysis-stale" class="analysis-stale" role="status" hidden></p>
     <details id="analysis-snapshot" class="analysis-snapshot"><summary id="analysis-snapshot-title">本次送出的球場快照</summary><div id="analysis-preview"></div><p id="analysis-snapshot-context"></p><ul id="analysis-warnings"></ul><p class="small muted">快照僅包含球員、排球位置與以上情境；畫筆、箭頭、區域範例不送入分析。示意位置無法判定犯規。</p></details>
+    <div id="analysis-locator" hidden>
+     <div id="locator-map"></div>
+     <div class="locator-content"><div class="lesson-row"><strong id="locator-mode"></strong><button type="button" id="locator-clear" class="text-btn">清除標示</button></div>
+      <p id="locator-description" role="status"></p><div id="locator-roster"></div>
+     </div>
+    </div>
     <div id="analysis-messages" class="analysis-messages" role="log" aria-live="polite" aria-label="本次球場快照的分析對話"></div>
     <p id="analysis-pending" class="analysis-pending" role="status" hidden>Gemini 正在分析這份快照…</p>
     <div id="analysis-sources" class="analysis-sources"></div>
@@ -99,6 +120,19 @@
   <div id="tactic-picture"></div><ol class="tactic-sequence" id="tactic-sequence" aria-label="動作順序"></ol><div class="diagram-caption"><span id="diagram-kind" class="badge"></span><span id="tactic-caption">放慢的教學示意，非比賽實際秒數。</span></div>
  </div><aside class="tactic-detail"><h3 id="tactic-detail-title">教學要點</h3><div id="tactic-points"></div><p id="tactic-note" class="tactic-note"></p><div id="tactic-sources" class="source-links"></div></aside></div>
  <div class="modal-bottom"><div class="tactic-nav"><button id="tactic-prev" class="btn">上一種</button><label for="tactic-select" class="sr-only">選擇戰術</label><select id="tactic-select"></select><button id="tactic-next" class="btn">下一種</button></div><button class="btn primary" data-close="tactic-dialog">返回戰術板</button></div>
+</dialog>
+<dialog id="lesson-picker" aria-labelledby="picker-title">
+ <div class="modal-heading"><div><span class="eyebrow">SERVE RECEIVE</span><h2 id="picker-title">接發球教學情境</h2></div><button class="icon-btn" data-close="lesson-picker" aria-label="關閉教學情境"><span data-icon="close"></span></button></div>
+ <div class="lesson-row picker-options"><p>選一題，在球場上試試你的分工。</p><label>接發隊伍<select id="lesson-team"><option value="blue">藍隊（下方）</option><option value="red">紅隊（上方）</option></select></label></div>
+ <div id="lesson-list"></div>
+ <p class="lesson-foot">練習與自由球場分開儲存。載入、提示及參考解法都不需要 AI。</p>
+</dialog>
+<dialog id="lesson-solution" aria-labelledby="solution-title">
+ <div class="modal-heading"><div><span class="eyebrow">參考解法</span><h2 id="solution-title"></h2></div><button class="icon-btn" data-close="lesson-solution" aria-label="關閉參考解法"><span data-icon="close"></span></button></div>
+ <div id="solution-views"></div><p id="solution-orientation"></p>
+ <ol id="solution-notes"></ol><p class="lesson-foot">這是發球擊球後的分工示例。實際接發依輪轉、球路與隊伍約定調整，圖示無法判定犯規。</p>
+ <div class="source-links" id="solution-sources"></div>
+ <div class="lesson-actions"><button class="btn" data-close="lesson-solution">繼續調整</button><button class="btn primary" id="lesson-apply">套用參考站位</button></div>
 </dialog>
 <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title"><div class="modal-heading"><h2 id="info-title">使用指南</h2><button class="icon-btn" data-close="info-dialog" aria-label="關閉說明"><span data-icon="close"></span></button></div><div id="info-content"></div></dialog>
 <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">重新開始？</h2><p id="confirm-description"></p><div class="confirm-actions"><button id="confirm-cancel" class="btn">保留目前內容</button><button id="confirm-yes" class="btn primary">確定</button></div></dialog>

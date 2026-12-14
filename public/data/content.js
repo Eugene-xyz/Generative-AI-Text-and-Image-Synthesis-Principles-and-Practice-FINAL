@@ -1,6 +1,11 @@
 import {TACTICS} from './tactics.js';
 export {TACTICS};
 export const SOURCES = {
+  receiveSystems:{label:'FIVB｜接發陣形與進攻銜接（頁 10–12）',url:'https://www.fivb.com/wp-content/uploads/2024/03/FIVB_DEV_Top_Volley_Manual_eng.pdf#page=10'},
+  receiveCalls:{label:'USA Volleyball｜接發喊聲與溝通',url:'https://usavolleyball.org/resource/silence-is-not-always-golden/'},
+  receiveSeams:{label:'USA Volleyball｜預判與交界球責任',url:'https://usavolleyball.org/resource/5-/'},
+  receiveScouting:{label:'USA Volleyball｜觀察發球與接球傾向',url:'https://usavolleyball.org/resource/opponent-analysis-and-scouting-reports/'},
+  receiveTransition:{label:'USA Volleyball｜一傳目標與組織進攻',url:'https://usavolleyball.org/resource/you-win-with-serve-reception-not-passing/'},
   combinations:{label:'FIVB｜組合進攻教練手冊（頁 56）',url:'https://www.fivb.com/wp-content/uploads/2024/03/Coaches_Manual_Level_II_EN.pdf'},
   cross:{label:'Montana Juniors｜X Play',url:'https://www.montanajuniorsvbc.com/volleyball-terms.html'},
   crossChinese:{label:'大學排球教材｜交叉戰術範例',url:'https://tjxy.cxtc.edu.cn/__local/E/35/41/828B4ABCE5654CC757424F3D68C_6B76D3BF_5B0E55.pdf'},

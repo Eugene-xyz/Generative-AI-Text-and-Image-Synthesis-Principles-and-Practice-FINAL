@@ -1,6 +1,7 @@
 import {PLAYERS,copy} from './board-model.js';
 import {esc} from './graphics.js';
 import {checkApiStatus} from './api-connection.js';
+import {PlayerMarkers} from './player-markers.js';
 import {SOURCES} from '../data/content.js';
 import {TEAM_NAMES,MOMENTS,SERVE_ORIGINS,TARGETS,DEFAULT_QUESTION,captureBoard,cleanContext,boardSignature,contextSignature,courtPoint,snapshotFacts,snapshotWarnings,cleanAnalysisResult,resultText,trimAnalysisHistory} from './analysis-model.js';
 
@@ -8,6 +9,7 @@ const $=id=>document.getElementById(id);
 export class CourtAnalysis {
   constructor({getBoard,toast}) {
     this.getBoard=getBoard;this.toast=toast;this.snapshot=null;this.messages=[];this.receivers=[];
+    this.markers=new PlayerMarkers();
     this.sequence=0;this.statusSequence=0;this.ready=false;this.busy=false;this.checking=false;
     this.base=String(window.VOLLEYBOARD_API_BASE||'').replace(/\/$/,'');
     $('analysis-open').addEventListener('click',()=>this.open());
@@ -32,14 +34,26 @@ export class CourtAnalysis {
     $('analysis-panel').hidden=false;$('analysis-entry').hidden=true;$('chat-panel').hidden=true;$('teaching-menu').hidden=true;
     if(!this.opened){$('analysis-team').value=$('practice-team').value;this.opened=true;this.renderReceivers();}
     if(!this.ready&&!this.checking)this.checkStatus();
-    this.syncSession();$('analysis-title').focus({preventScroll:true});
+    this.syncSession();$('analysis-panel').scrollTop=0;$('analysis-title').focus({preventScroll:true});
     if(matchMedia('(max-width:1000px)').matches)$('analysis-panel').scrollIntoView({block:'start',behavior:'auto'});
   }
   close() {
+    this.markers.clear();
     if(this.busy)this.cancel();
     this.statusSequence++;this.statusController?.abort();this.checking=false;this.controls();
     $('analysis-panel').hidden=true;$('analysis-entry').hidden=false;$('teaching-menu').hidden=false;
-    $('analysis-open').focus({preventScroll:true});
+    $($('lesson-task').hidden?'analysis-open':'lesson-analyze').focus({preventScroll:true});
+  }
+  draft() {
+    return {context:this.rawContext(),question:$('analysis-question').value,opened:!!this.opened};
+  }
+  setDraft({context,question,opened=true}) {
+    this.opened=opened;
+    for(const [field,value] of Object.entries({team:context.team,scope:context.scope,moment:context.moment,origin:context.serveOrigin,target:context.target,notes:context.notes,question})){
+      $('analysis-'+field).value=value;
+    }
+    this.receivers=[...context.receivers];this.available=null;
+    this.renderReceivers();$('analysis-options').open=true;this.syncSession();this.error();
   }
   rawContext() {
     return {team:$('analysis-team').value,scope:$('analysis-scope').value,moment:$('analysis-moment').value,serveOrigin:$('analysis-origin').value,target:$('analysis-target').value,receivers:[...this.receivers],notes:$('analysis-notes').value};
@@ -60,6 +74,7 @@ export class CourtAnalysis {
     const changedBoard=boardSignature(this.getBoard())!==boardSignature(this.snapshot.board);
     const changedContext=contextSignature(this.rawContext())!==contextSignature(this.snapshot.context);
     const notice=$('analysis-stale');notice.hidden=!changedBoard&&!changedContext;
+    this.markers.setStale(changedBoard||changedContext);
     const message=(changedBoard?'球場已更新。':'')+(changedContext?'分析設定已變更。':'')+' 下方結果與追問仍針對原快照；按「重新擷取並分析」才會使用新配置，並開始新的對話。';
     if(notice.textContent!==message)notice.textContent=message;
   }
@@ -100,7 +115,7 @@ export class CourtAnalysis {
     this.abort();this.messages=[];
     this.snapshot={id:'vb-'+Date.now()+'-'+this.sequence,capturedAt:new Date().toISOString(),board:copy(board),context:copy(context)};
     $('analysis-messages').replaceChildren();$('analysis-sources').replaceChildren();$('analysis-follow-input').value='';$('analysis-session').hidden=false;
-    this.renderSnapshot();this.syncSession();this.controls();this.error();
+    this.renderSnapshot();this.markers.reset(this.snapshot);this.syncSession();this.controls();this.error();
     if(!this.ready){$('analysis-snapshot').open=true;this.error('已擷取球場，但尚未送出 AI 分析。'+(this.connectionMessage||'請先檢查連線。'));return;}
     await this.request(question);
   }
@@ -140,6 +155,7 @@ export class CourtAnalysis {
     const reply=document.createElement('article');reply.className='analysis-result';
     reply.innerHTML='<span class="badge">Gemini · 接發教學建議</span><p class="analysis-summary">'+esc(result.summary)+'</p>'+[['目前配置的觀察',result.observations],['需要確認的資訊',result.questions],['調整與練習建議',result.suggestions]].map(([title,items])=>'<section><h3>'+title+'</h3>'+(items.length?'<ol>'+items.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'<p>無其他追問；仍以已知情境為限。</p>')+'</section>').join('');
     $('analysis-messages').append(user,reply);
+    this.markers.decorate(reply);
     $('analysis-messages').scrollTop=$('analysis-messages').scrollHeight;
     this.transcript??=[];this.transcript.push({question,result:copy(result)});
   }
@@ -148,7 +164,7 @@ export class CourtAnalysis {
     const {board,context,capturedAt}=this.snapshot,team=context.team;
     $('analysis-snapshot-title').textContent=TEAM_NAMES[team]+'接發快照 · '+new Date(capturedAt).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
     const people=PLAYERS.filter(p=>board.positions[p.id]);
-    const tokens=people.map(p=>{const pos=board.positions[p.id],label=p.label.replace(TEAM_NAMES[p.team]+' ','');return '<g transform="translate('+pos.x*400+' '+pos.y*760+')"><circle r="20" fill="'+(p.team==='blue'?'#2675df':'#db5660')+'"/><text text-anchor="middle" y="5" font-size="13" fill="white">'+esc(label)+'</text></g>';}).join('');
+    const tokens=people.map(p=>{const pos=board.positions[p.id],label=p.label.replace(TEAM_NAMES[p.team]+' ','');return '<g data-snapshot-player="'+p.id+'" transform="translate('+pos.x*400+' '+pos.y*760+')"><circle r="20" fill="'+(p.team==='blue'?'#2675df':'#db5660')+'"/><text text-anchor="middle" y="5" font-size="13" fill="white">'+esc(label)+'</text></g>';}).join('');
     const ball=board.ball?'<circle cx="'+board.ball.x*400+'" cy="'+board.ball.y*760+'" r="11" fill="#ffcc52" stroke="#17323d" stroke-width="2"/>':'';
     const rows=people.filter(p=>p.team===team).map(p=>'<li><strong>'+esc(p.label.replace(TEAM_NAMES[team]+' ',''))+'</strong> '+esc(courtPoint(board.positions[p.id],team).area)+(context.receivers.includes(p.id)?' <span class="badge">接發</span>':'')+'</li>').join('');
     $('analysis-preview').innerHTML='<div class="analysis-preview-grid"><svg viewBox="0 0 400 760" role="img" aria-label="分析使用的固定球場快照"><rect width="400" height="760" rx="18" fill="#dff1ef"/><rect x="50" y="80" width="300" height="600" fill="#edb791" stroke="white" stroke-width="4"/><path d="M50 280H350M50 480H350" stroke="white" stroke-width="3"/><path d="M43 380H357" stroke="#17323d" stroke-width="4"/><g text-anchor="middle" fill="#476c73" font-size="17"><text x="200" y="48">紅隊半場</text><text x="200" y="722">藍隊半場</text></g>'+tokens+ball+'</svg><ul>'+rows+'</ul></div>';
@@ -160,6 +176,7 @@ export class CourtAnalysis {
   cancel() {this.abort();this.controls();this.error('已取消等待，球場與已完成的分析保留。取消等待不保證已送達 Gemini 的請求停止計費。');}
   clear() {
     this.abort();this.snapshot=null;this.messages=[];this.transcript=[];
+    this.markers.reset(null);
     $('analysis-session').hidden=true;$('analysis-messages').replaceChildren();$('analysis-follow-input').value='';$('analysis-options').open=true;
     this.error();this.controls();this.toast('已清除分析，球場配置保留。');
   }

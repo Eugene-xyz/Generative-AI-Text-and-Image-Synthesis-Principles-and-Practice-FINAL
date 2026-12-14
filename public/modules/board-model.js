@@ -1,6 +1,8 @@
 export const ROLES=['S','OH','MB','OP','OH','MB','L'];
 export const PLAYERS=['blue','red'].flatMap(team=>ROLES.map((role,i)=>({id:team+'-'+i,team,role,label:(team==='blue'?'藍隊':'紅隊')+' '+role+(role==='OH'||role==='MB'?' '+(i<3?'1':'2'):''),libero:role==='L'})));
 export const COLORS=['#008e95','#2675df','#f48a3b','#cf4c64'];
+// Same identifier as the roster and the frozen AI snapshot, without the team prefix.
+export const shortName=p=>p.label.split(' ').slice(1).join('');
 export const clamp=(n,a=0.035,b=.965)=>Math.min(b,Math.max(a,n));
 export const freshBoard=()=>({version:1,positions:Object.fromEntries(PLAYERS.map(p=>[p.id,null])),ball:null,marks:[]});
 export const copy=x=>structuredClone(x);

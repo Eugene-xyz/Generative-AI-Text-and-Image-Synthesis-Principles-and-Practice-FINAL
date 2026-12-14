@@ -1,24 +1,25 @@
-import {PLAYERS,COLORS,History,freshBoard,placePlayer,teamCount,setFormation,rotateTeam,validateBoard,distanceToStroke,copy,clamp} from './modules/board-model.js';
+import {PLAYERS,shortName,COLORS,History,freshBoard,placePlayer,teamCount,setFormation,rotateTeam,validateBoard,distanceToStroke,copy,clamp} from './modules/board-model.js';
 import {icon,esc,volleyball,courtBase,drawBoard,boardPng} from './modules/graphics.js';
 import {TACTICS,CATEGORIES,ROLE_INFO,DEFENSE_TOPICS,SOURCES,NAMING_NOTE} from './data/content.js';
 import {Coach} from './modules/coach.js';
 import {TacticPlayer} from './modules/tactic-player.js';
 import {CourtAnalysis} from './modules/court-analysis.js';
+import {ServePractice} from './modules/serve-practice.js';
 const $=id=>document.getElementById(id),storageKey='volleyboard.board.v1';
 const tacticPlayer=new TacticPlayer();
 let initial=freshBoard();try{const saved=localStorage.getItem(storageKey);if(saved)initial=validateBoard(JSON.parse(saved));}catch{}
-const history=new History(initial);
+let history=new History(initial),practice=null;
 let courtAnalysis=null;
 let selected=null,pending=null,tool='move',color=COLORS[0],width=4,gesture=null,draft=null,ghost=null,defenseId='receive',tacticIndex=0,ignoreClickUntil=0;
 const toolList=[['move','移動'],['pen','畫筆'],['arrow','箭頭'],['eraser','橡皮擦'],['undo','復原'],['trash','清除路徑']];
 const svg=$('court');svg.innerHTML=courtBase();
 let toastTimer;function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),4200);}
-function persist(){try{localStorage.setItem(storageKey,JSON.stringify(history.present));$('save-status').textContent='已自動儲存在此瀏覽器';}catch{$('save-status').textContent='瀏覽器儲存不可用，請使用儲存戰術';}}
-function repaint(){drawBoard(svg,history.present,selected,$('zone-toggle').checked?(DEFENSE_TOPICS.find(t=>t.id===defenseId)?.zones||[]):[],draft,ghost);}
+function persist(){if(practice?.lesson){practice.persist();return;}try{localStorage.setItem(storageKey,JSON.stringify(history.present));$('save-status').textContent='已自動儲存在此瀏覽器';}catch{$('save-status').textContent='瀏覽器儲存不可用，請使用儲存戰術';}}
+function repaint(){drawBoard(svg,history.present,selected,$('zone-toggle').checked?(DEFENSE_TOPICS.find(t=>t.id===defenseId)?.zones||[]):[],draft,ghost);courtAnalysis?.markers.paintCourt();}
 function render(){
  $('team-trays').innerHTML=['blue','red'].map(team=>{
   const players=PLAYERS.filter(p=>p.team===team);
-  const button=p=>'<button type="button" class="token'+(history.present.positions[p.id]?' on-court':'')+(selected===p.id?' selected':'')+'" data-tray="'+p.id+'" aria-label="選取'+esc(p.label)+'" aria-pressed="'+(selected===p.id)+'" title="'+esc(p.label)+(history.present.positions[p.id]?'（場上）':'')+'">'+p.role+'</button>';
+  const button=p=>'<button type="button" class="token'+(history.present.positions[p.id]?' on-court':'')+(selected===p.id?' selected':'')+'" data-tray="'+p.id+'" aria-label="選取'+esc(p.label)+'" aria-pressed="'+(selected===p.id)+'" title="'+esc(p.label)+(history.present.positions[p.id]?'（場上）':'')+'"><span class="token-name">'+shortName(p)+'</span></button>';
   return '<div class="team-card '+team+'" data-team-tray="'+team+'"><div class="team-header"><span class="team-name">'+(team==='blue'?'藍隊':'紅隊')+'</span><span class="team-count">場上 '+teamCount(history.present,team)+' / 6</span></div><div class="team-tokens">'+players.slice(0,6).map(button).join('')+'</div><div class="libero-row">'+button(players[6])+'<span>自由球員替換</span></div></div>';
  }).join('');
  $('ball-tray').classList.toggle('on-court',!!history.present.ball);$('ball-tray').classList.toggle('selected',selected==='ball');
@@ -42,6 +43,10 @@ $('role-menu').innerHTML=ROLE_INFO.map(r=>'<button class="role-button" data-role
 $('tactic-select').innerHTML=TACTICS.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('');
 const coach=new Coach({toast,onTopic:(kind,id)=>{if(kind==='defense'){defenseId=id;document.querySelectorAll('[data-defense]').forEach(b=>b.classList.toggle('selected',b.dataset.defense===id));repaint();}}});
 courtAnalysis=new CourtAnalysis({getBoard:()=>history.present,toast});
+practice=new ServePractice({
+ analysis:courtAnalysis,toast,confirmAction,getHistory:()=>history,commit:next=>{selected=null;pending=null;setTool('move');commit(next);},
+ swap:next=>{cancelGesture();history=next;selected=null;setTool('move');render();persist();}
+});
 $('close-chat').addEventListener('click',()=>{$('chat-panel').hidden=true;$('teaching-menu').hidden=false;});
 $('open-general-chat').addEventListener('click',()=>coach.open('defense',defenseId));
 $('zone-toggle').addEventListener('change',()=>render());
@@ -108,14 +113,14 @@ function confirmAction(title,description,action){
  $('confirm-yes').onclick=()=>{$('confirm-dialog').close();action();};
 }
 $('confirm-cancel').addEventListener('click',()=>$('confirm-dialog').close());
-$('reset-board').addEventListener('click',()=>confirmAction('重新開始一個戰術？','球員與排球將回到待放區，並清除路徑。仍可用「復原」回到目前配置。',()=>{selected=null;pending=null;commit(freshBoard());$('zone-toggle').checked=false;render();}));
+$('reset-board').addEventListener('click',()=>practice.lesson?practice.reset():confirmAction('重新開始一個戰術？','球員與排球將回到待放區，並清除路徑。仍可用「復原」回到目前配置。',()=>{selected=null;pending=null;commit(freshBoard());$('zone-toggle').checked=false;render();}));
 $('formation').addEventListener('click',()=>{const team=$('practice-team').value;const run=()=>{perform(s=>setFormation(s,team));toast('已載入六人輪轉範例；這不是唯一的接發或防守站位。');};if(teamCount(history.present,team))confirmAction('載入六人輪轉範例？','將替換所選隊伍目前的配置，另一隊與線條會保留。',run);else run();});
 $('rotate').addEventListener('click',()=>{perform(s=>rotateTeam(s,$('practice-team').value));});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?history.redo():history.undo();render();persist();}if(e.key==='Escape'){pending=null;selected=null;render();}});
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 $('save-file').addEventListener('click',()=>{download(new Blob([JSON.stringify({app:'VolleyBoard',savedAt:new Date().toISOString(),board:history.present},null,2)],{type:'application/json'}),'VolleyBoard-戰術.json');toast('戰術檔已下載，可用「載入戰術」還原。');});
 $('load-file').addEventListener('click',()=>$('file-input').click());
-$('file-input').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>2*1024*1024)throw Error('請使用小於 2 MB 的戰術檔。');const payload=JSON.parse(await file.text());const next=validateBoard(payload.board||payload);confirmAction('載入這份戰術？','目前配置會被替換；載入後仍可使用復原。',()=>{selected=null;pending=null;commit(next);toast('戰術已載入。');});}catch(error){toast(error instanceof SyntaxError?'檔案不是有效的 JSON 戰術檔。':error.message);}});
+$('file-input').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>2*1024*1024)throw Error('請使用小於 2 MB 的戰術檔。');const payload=JSON.parse(await file.text());const next=validateBoard(payload.board||payload);confirmAction('載入這份戰術？',practice.lesson?'將離開練習並載入到自由球場。可用復原找回原本的自由配置。':'目前配置會被替換；載入後仍可使用復原。',()=>{practice.leave({silent:true});selected=null;pending=null;commit(next);toast('戰術已載入。');});}catch(error){toast(error instanceof SyntaxError?'檔案不是有效的 JSON 戰術檔。':error.message);}});
 $('export-image').addEventListener('click',async()=>{try{const b=await boardPng(svg);if(!b)throw Error();download(b,'VolleyBoard-球場.png');toast('球場圖片已匯出。');}catch{toast('圖片匯出失敗，請稍後再試。');}});
 function openTactic(id){
  tacticIndex=TACTICS.findIndex(t=>t.id===id);if(tacticIndex<0)return;const t=TACTICS[tacticIndex];
@@ -140,9 +145,10 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if
 function info(mode){
  $('info-title').textContent=mode==='sources'?'教材來源與使用說明':'開始使用 VolleyBoard';
  $('info-content').innerHTML=mode==='sources'?'<p>本專案採用自行繪製的 SVG 圖示與球路，以下教材用於查核與整理文字。名稱、球路高度與配合節奏可因隊伍而不同。</p><ul>'+Object.values(SOURCES).map(s=>'<li><a href="'+s.url+'" target="_blank" rel="noopener noreferrer">'+esc(s.label)+'</a></li>').join('')+'</ul><div class="info-card"><h3>這是一塊教學戰術板</h3><p>球員站位由你自行配置；責任區域是範例，不會自動判斷站位或犯規。一般教學聊天室依文字描述回答；「AI 分析目前球場」會在你按下分析時讀取球員、排球位置及指定情境，並針對固定快照提供接發建議。畫筆、箭頭與區域範例不會送入分析。Gemini 可能回答錯誤，規則與教材請以原始來源及實際賽事規定核對。</p></div>':
- '<p>先排出你想討論的情境，再用圖解與教學問答理解它。</p><ol><li><strong>放置球員：</strong>從待放區拖進球場，或點球員再點球場。每隊最多 6 人；將 L 拖到同隊球員上可替換。</li><li><strong>調整位置：</strong>拖曳場上球員，或選取後用方向鍵微調；Shift 加方向鍵可較大幅移動。Delete 可移回待放區。</li><li><strong>畫出路徑：</strong>選畫筆或箭頭後拖曳。橡皮擦會刪除整條路徑；Ctrl／⌘ + Z 復原，Shift + Ctrl／⌘ + Z 重做。</li><li><strong>查看戰術：</strong>點選 A 快等按鈕。每次只看一種球路，右側閱讀舉球、跑位與配合要點。</li><li><strong>學習防守：</strong>選防守主題或位置後，開啟聊天室。勾選顯示區域，可在球場查看責任範圍範例。</li><li><strong>分析目前球場：</strong>開啟接發站位分析，選擇我方隊伍、完整或局部示範，勾選接發人員並補充情境，再擷取球場。可以針對同一份快照追問；移動球員後請重新分析。</li><li><strong>留下配置：</strong>自動儲存於此瀏覽器，也能下載 JSON 戰術檔或 PNG 球場圖片。</li></ol><div class="info-card"><h3>即時 AI 與教材模式</h3><p>在本機 .env 設定 Gemini 金鑰並重新啟動服務，即可取得即時回覆。尚未設定時仍可使用教材模式，畫面會明確標示。不要把 API 金鑰放進 GitHub 或網頁程式。</p></div>';
+ '<p>先排出你想討論的情境，再用圖解與教學問答理解它。</p><ol><li><strong>放置球員：</strong>從待放區拖進球場，或點球員再點球場。每隊最多 6 人；將 L 拖到同隊球員上可替換。</li><li><strong>調整位置：</strong>拖曳場上球員，或選取後用方向鍵微調；Shift 加方向鍵可較大幅移動。Delete 可移回待放區。</li><li><strong>畫出路徑：</strong>選畫筆或箭頭後拖曳。橡皮擦會刪除整條路徑；Ctrl／⌘ + Z 復原，Shift + Ctrl／⌘ + Z 重做。</li><li><strong>查看戰術：</strong>點選 A 快等按鈕。每次只看一種球路，右側閱讀舉球、跑位與配合要點。</li><li><strong>學習防守：</strong>選防守主題或位置後，開啟聊天室。勾選顯示區域，可在球場查看責任範圍範例。</li><li><strong>教學情境：</strong>選擇接發隊伍和題目。虛線顯示題目路徑，黃圈是預期落點，畫筆可另外標記。每一題的站位只暫存於此分頁，「回自由配置」可取回原戰術板。</li><li><strong>球員標示：</strong>在分析回覆中點選球員代號，或按「一起標示」查看多人。再次點選或按 Esc 清除。若站位已變更，標示只會出現在原快照。</li><li><strong>分析目前球場：</strong>開啟接發站位分析，選擇我方隊伍、完整或局部示範，勾選接發人員並補充情境，再擷取球場。可以針對同一份快照追問；移動球員後請重新分析。</li><li><strong>留下配置：</strong>自動儲存於此瀏覽器，也能下載 JSON 戰術檔或 PNG 球場圖片。</li></ol><div class="info-card"><h3>即時 AI 與教材模式</h3><p>在本機 .env 設定 Gemini 金鑰並重新啟動服務，即可取得即時回覆。尚未設定時仍可使用教材模式，畫面會明確標示。不要把 API 金鑰放進 GitHub 或網頁程式。</p></div>';
  $('info-dialog').showModal();
 }
 $('help-open').addEventListener('click',()=>info('help'));$('sources-open').addEventListener('click',()=>info('sources'));
 render();if(PLAYERS.some(p=>initial.positions[p.id])||initial.marks.length||initial.ball)$('save-status').textContent='已還原上次的戰術';
+practice.restore();
 
